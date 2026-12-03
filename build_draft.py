@@ -117,58 +117,114 @@ def arc(a, b, bend, n=40):
     return pts
 
 
-def merc(pt):
-    # express maps store web mercator next to lat/long
-    lat, lon = pt['lat'], pt['long']
-    x = lon * 20037508.34 / 180
-    y = math.log(math.tan((90 + lat) * math.pi / 360)) * 6378137
-    return {'long': lon, 'lat': lat, 'ele': 0, 'proX': x, 'proY': y, 'proZ': 0, 'w': 0}
+def merc(lat, lon):
+    return (lon * 20037508.34 / 180,
+            math.log(math.tan((90 + lat) * math.pi / 360)) * 6378137)
 
 
-def expressmap(basemap, points, lines, legend):
-    drawings, popups, ids = {}, {}, []
-    for (lat, lon), title, desc, color in points:
-        i = uid()
-        drawings[i] = {'id': i, 'type': 'POINT_REGULAR', 'nodes': [merc({'lat': lat, 'long': lon})], 'styles': {'color': color}}
-        popups[i] = {'id': i, 'title': title, 'description': desc}
-        ids.append(i)
-    for pts, title, color in lines:
-        i = uid()
-        drawings[i] = {'id': i, 'type': 'POLYLINE', 'nodes': [merc(q) for q in pts], 'styles': {'color': color}}
-        popups[i] = {'id': i, 'title': title}
-        ids.append(i)
-    return {'basemap': {'type': 'name', 'value': basemap}, 'drawings': drawings,
-            'groups': [{'drawingIds': ids, 'title': ''}], 'popups': popups,
-            'isShowingLegend': legend, 'isShowingMapFilter': False,
-            'viewPlacement': 'extent', 'layerDefinitions': [], 'visConfigs': [],
-            'extent': EXTENT, 'center': CENTER, 'scale': 73957190.95}
-
+SR = {'wkid': 102100, 'latestWkid': 3857}
+COLORS = {'us': [26, 163, 216, 255], 'tw': [239, 138, 28, 255], 'cn': [217, 65, 42, 255]}
+ESRI = 'https://services.arcgisonline.com/ArcGIS/rest/services/'
+BASEMAPS = {
+    'borders': ('Light Gray Canvas', ['Canvas/World_Light_Gray_Base', 'Canvas/World_Light_Gray_Reference']),
+    'routes': ('Oceans', ['Ocean/World_Ocean_Base', 'Ocean/World_Ocean_Reference']),
+}
 
 places = [
-    (CUP, 'Designer: United States', 'Apple designs the products and sets the price and deadlines.', 'themeColor1'),
-    (TPE, 'Builders: Taiwan', "Taiwan alone makes roughly 70% of the world's most advanced chips.", 'themeColor2'),
-    (SZ, 'Materials & assembly: China', 'China makes and supplies materials, and factories in Shenzhen assemble.', 'themeColor3'),
+    ('us', CUP, 'Designer: United States', 'Apple designs the products and sets the price and deadlines.'),
+    ('tw', TPE, 'Builders: Taiwan', "Taiwan alone makes roughly 70% of the world's most advanced chips."),
+    ('cn', SZ, 'Materials & assembly: China', 'China makes and supplies materials, and factories in Shenzhen assemble.'),
 ]
-borders_map = expressmap('humanGeographyLight', places, [], False)
-routes_map = expressmap('oceans', places, [
-    (arc(CUP, TPE, .16), 'Design and orders: Cupertino to New Taipei', 'themeColor1'),
-    (arc(TPE, SZ, .6), 'Production targets: New Taipei to Shenzhen', 'themeColor2'),
-    (arc(SZ, CUP, -.2), 'Finished phones: Shenzhen back to the United States', 'themeColor3'),
-], True)
+legs = [
+    ('us', arc(CUP, TPE, .16), 'Design and orders: Cupertino to New Taipei'),
+    ('tw', arc(TPE, SZ, .6), 'Production targets: New Taipei to Shenzhen'),
+    ('cn', arc(SZ, CUP, -.2), 'Finished phones: Shenzhen back to the United States'),
+]
 
-em_files = {}
-for name, m in (('borders', borders_map), ('routes', routes_map)):
-    fn = f'expressmap_{STAMP + (1 if name == "routes" else 0)}.json'
-    (OUT / fn).write_text(json.dumps(m))
-    uploads.append(fn)
-    r = nid('r')
-    resources[r] = {'type': 'expressmap', 'data': {'itemId': fn}}
-    em_files[name] = r
+FIELDS = [
+    {'name': 'OBJECTID', 'type': 'esriFieldTypeOID', 'alias': 'OBJECTID'},
+    {'name': 'name', 'type': 'esriFieldTypeString', 'alias': 'Name', 'length': 120},
+    {'name': 'note', 'type': 'esriFieldTypeString', 'alias': 'Note', 'length': 400},
+    {'name': 'kind', 'type': 'esriFieldTypeString', 'alias': 'Kind', 'length': 8},
+]
+KIND_LABEL = {'us': 'United States', 'tw': 'Taiwan', 'cn': 'China'}
 
 
-def emnode(name, basemap):
-    return add({'type': 'expressmap', 'data': {'map': em_files[name], 'basemap': basemap, 'extent': EXTENT,
-                                              'viewpoint': {'targetGeometry': CENTER, 'scale': 73957190.95}}})
+def renderer(sym):
+    return {'type': 'uniqueValue', 'field1': 'kind',
+            'uniqueValueInfos': [{'value': k, 'label': KIND_LABEL[k], 'symbol': sym(c)} for k, c in COLORS.items()]}
+
+
+def point_layer():
+    feats = [{'geometry': dict(zip('xy', merc(lat, lon)), spatialReference=SR),
+              'attributes': {'OBJECTID': i + 1, 'name': name, 'note': note, 'kind': k}}
+             for i, (k, (lat, lon), name, note) in enumerate(places)]
+    sym = lambda c: {'type': 'esriSMS', 'style': 'esriSMSCircle', 'color': c, 'size': 13,
+                     'outline': {'type': 'esriSLS', 'style': 'esriSLSSolid', 'color': [255, 255, 255, 255], 'width': 2}}
+    return {
+        'layerDefinition': {
+            'name': 'Places', 'type': 'Feature Layer', 'geometryType': 'esriGeometryPoint', 'objectIdField': 'OBJECTID',
+            'fields': FIELDS, 'drawingInfo': {
+                'renderer': renderer(sym),
+                'labelingInfo': [{'labelExpressionInfo': {'expression': '$feature.name'},
+                                  'labelPlacement': 'esriServerPointLabelPlacementAboveCenter',
+                                  'symbol': {'type': 'esriTS', 'color': [45, 50, 53, 255], 'haloColor': [255, 255, 255, 255], 'haloSize': 1.5,
+                                             'font': {'family': 'Arial', 'size': 11, 'weight': 'bold'}}}]}},
+        'featureSet': {'geometryType': 'esriGeometryPoint', 'features': feats},
+        'popupInfo': {'title': '{name}', 'description': '{note}'},
+        'showLabels': True,
+    }
+
+
+def line_layer():
+    feats = [{'geometry': {'paths': [[list(merc(q['lat'], q['long'])) for q in pts]], 'spatialReference': SR},
+              'attributes': {'OBJECTID': i + 1, 'name': name, 'note': '', 'kind': k}}
+             for i, (k, pts, name) in enumerate(legs)]
+    sym = lambda c: {'type': 'esriSLS', 'style': 'esriSLSSolid', 'color': c, 'width': 3.5}
+    return {
+        'layerDefinition': {'name': 'Routes', 'type': 'Feature Layer', 'geometryType': 'esriGeometryPolyline',
+                            'objectIdField': 'OBJECTID', 'fields': FIELDS, 'drawingInfo': {'renderer': renderer(sym)}},
+        'featureSet': {'geometryType': 'esriGeometryPolyline', 'features': feats},
+        'popupInfo': {'title': '{name}'},
+    }
+
+
+def webmap(name, with_routes):
+    title, services = BASEMAPS[name]
+    layers = ([line_layer()] if with_routes else []) + [point_layer()]
+    base = [{'id': f'base{i}', 'layerType': 'ArcGISTiledMapServiceLayer', 'url': ESRI + svc + '/MapServer',
+             'visibility': True, 'opacity': 1, 'title': svc.split('/')[-1], **({'isReference': True} if i else {})}
+            for i, svc in enumerate(services)]
+    return {
+        'operationalLayers': [{'id': f'{name}-layer', 'title': 'Routes and places' if with_routes else 'Places',
+                               'layerType': 'ArcGISFeatureLayer', 'visibility': True, 'opacity': 1,
+                               'featureCollection': {'layers': layers, 'showLegend': True}}],
+        'baseMap': {'baseMapLayers': base, 'title': title},
+        'spatialReference': SR,
+        'initialState': {'viewpoint': {'targetGeometry': EXTENT}},
+        'authoringApp': 'ArcGIS Online', 'authoringAppVersion': '2026.4', 'version': '2.31',
+    }
+
+
+(OUT / 'webmap_borders.json').write_text(json.dumps(webmap('borders', False)))
+(OUT / 'webmap_routes.json').write_text(json.dumps(webmap('routes', True)))
+
+# item ids are filled in by the upload script, after it creates the two web maps
+wm_res = {}
+for name in ('borders', 'routes'):
+    r = f'r-__WM_{name.upper()}__'
+    resources[r] = {'type': 'webmap', 'data': {'type': 'minimal', 'itemType': 'Web Map', 'itemId': f'__WM_{name.upper()}__'}}
+    wm_res[name] = r
+
+
+def wmnode(name, caption):
+    return add({'type': 'webmap', 'data': {
+        'map': wm_res[name], 'caption': caption, 'timeSlider': False, 'extent': EXTENT, 'center': CENTER, 'zoom': 2,
+        'viewpoint': {'rotation': 0, 'scale': 73957190.95, 'targetGeometry': CENTER}}})
+
+
+def button(label, url):
+    return add({'type': 'button', 'data': {'text': label, 'link': url}, 'config': {'size': 'wide'}})
 
 
 # ================= story =================
@@ -254,9 +310,9 @@ kids += [h2('The workers: Apple, Foxconn, and who pays'),
 kids += [
     h2('Why models like this work'),
     text('<strong>Comparative advantage:</strong> Huge technology companies like computer chip companies use different locations for different functions. Pick a stage to see who holds it.'),
-    embed(f'{PAGES}/embed/value-chain.html', 'Who holds each stage of the chip value chain', 'Design, tools, manufacturing, assembly and distribution sit in different places.', 2.0),
+    button('Open the value chain: pick a stage', f'{PAGES}/embed/value-chain.html'),
     text('<strong>A Supplier Ecosystem:</strong> Suppliers all have different links to new potential companies leading up to a huge network over time. Drag the slider to grow it.'),
-    embed(f'{PAGES}/embed/network.html', 'A supplier ecosystem', 'Each new supplier links to the ones before it.', 2.2),
+    button('Open the supplier network: grow it over time', f'{PAGES}/embed/network.html'),
 ]
 
 # core claims
@@ -302,8 +358,10 @@ kids += [
     h2("Borders don't stop the goods, they steer them"),
     image('globe', 'A globe circled by two arrows', expandable=False),
     bullets(['Designer -&gt; United States', 'Builders -&gt; Taiwan', 'Materials &amp; Assembly -&gt; China'], 'numbered-list'),
-    add({'type': 'swipe', 'data': {'contents': {'0': emnode('borders', 'humanGeographyLight'), '1': emnode('routes', 'oceans')},
-                                   'caption': 'Drag the handle. Left: the three places seen as countries. Right: the same places seen as routes.'}}),
+    add({'type': 'swipe', 'data': {'contents': {'0': wmnode('borders', 'Seen as countries'), '1': wmnode('routes', 'Seen as routes')},
+                                   'viewPlacement': 'extent',
+                                   'caption': 'Drag the handle. Left: the three places seen as countries. Right: the same places seen as routes.'},
+         'config': {'size': 'wide'}}),
     bullets(['<strong>Concept:</strong> Trade routes, not borders, are what actually moved goods, people, and power across Asia for centuries (Ludden, 2003)',
              "<strong>Argument:</strong> States don't stop that movement, they try to steer and control it instead"]),
     add({'type': 'large-number', 'data': {'title': '~70%', 'description': "Taiwan alone makes roughly 70% of the world's most advanced chips, one key point in a network no single country owns",
@@ -316,7 +374,7 @@ kids += [
 kids += [
     h2('Whoever controls the network controls the leverage'),
     text('The two countries that depend on each other the most are also the two now trying to restrict each other the most', 'quote'),
-    embed(f'{PAGES}/embed/leverage.html', 'From trade to leverage', 'Flip the switch to turn trade into leverage.', 1.9),
+    button('Open the leverage switch: trade or leverage', f'{PAGES}/embed/leverage.html'),
     bullets(["Farrell and Newman (2019) show that controlling a network's key hubs turn that control into a weapon, not just trade",
              "That's why the U.S. limits which chips and tools it sells China, and why China restricts materials it controls",
              'The same connections that made the chip industry work so well are now being used against each other']),
@@ -366,9 +424,8 @@ for k, n in nodes.items():
         if isinstance(v, str) and v.startswith('r-'):
             assert v in resources, (k, v)
 
-draft_name = f'draft_{STAMP}.json'
-(OUT / draft_name).write_text(json.dumps(draft))
-uploads.append(draft_name)
+(OUT / 'draft_template.json').write_text(json.dumps(draft))
+draft_name = 'draft_template.json'
 
 manifest = {
     'title': "How does China's chip and tech production shape the global economy?",

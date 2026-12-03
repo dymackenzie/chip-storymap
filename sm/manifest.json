@@ -1,9 +1,9 @@
 {
   "title": "How does China's chip and tech production shape the global economy?",
-  "draft": "draft_1796323622269.json",
+  "draft": "draft_template.json",
   "typeKeywords": [
     "arcgis-storymaps",
-    "smdraftresourceid:draft_1796323622269.json",
+    "smdraftresourceid:draft_template.json",
     "smitem1",
     "smstatusdraft",
     "smversiondraft:26.47.1423",
@@ -20,10 +20,7 @@
     "FgTg8nIY2UCrVCUy0En_N.png",
     "EXy-Y7unXCCcRwlULBWC0.png",
     "unGpEBLihz9KrA8qe8lMR.jpg",
-    "hfRu9N33OxCM7wrt8G_Ls.jpeg",
-    "expressmap_1796323622269.json",
-    "expressmap_1796323622270.json",
-    "draft_1796323622269.json"
+    "hfRu9N33OxCM7wrt8G_Ls.jpeg"
   ],
   "base": "https://dymackenzie.github.io/chip-storymap/sm/"
 }
