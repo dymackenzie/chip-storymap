@@ -314,7 +314,7 @@ stops = [
     ('Factories assemble', 'Shenzhen, China', SZ, 'longhua', 'Foxconn campus, Shenzhen',
      ['Where the phones are assembled, mostly by young migrant workers from rural China.',
       'Foxconn City in Shenzhen had 230,000 employees, many working six days a week (Duhigg &amp; Bradsher, 2012).']),
-    ('Phones ship back', 'United States', (CUP[0] + 0.02, CUP[1] + 0.02), 'yantian', 'Yantian port, Shenzhen',
+    ('Phones ship back', 'United States', (CUP[0] + 0.02, CUP[1] + 0.02), 'yantian', 'Yantian Port, Shenzhen',
      ['Finished phones are sold back here. One phone in three different places.']),
 ]
 for title, where, (lat, lon), img, cap, paras in stops:
@@ -358,7 +358,7 @@ kids += [h2('The workers: Apple, Foxconn, and who pays'),
              ([text('Who', 'h3'), text('Young migrants from rural China, working to support their families.', 'large-paragraph')],
               image('glue', caption='An electronics factory in Shenzhen', expandable=False)),
              ([text('Pressure', 'h3'), text('Low prices and tight deadlines lead to longer hours and overtime.', 'large-paragraph'),
-               text('<strong>2010:</strong> Worker suicides.'),
+               text('<strong>2010:</strong> worker suicides.'),
                text('13 young workers attempted or committed suicide at two Foxconn sites in southern China between January and May 2010 (Chan &amp; Pun, 2010).'),
                text('After a last-minute screen change, a foreman woke 8,000 workers in the dormitories and started them on a 12-hour shift, according to a former Apple executive (Duhigg &amp; Bradsher, 2012).')],
               image('fiber', caption='Fiber optics testing in a Shenzhen factory', expandable=False)),
@@ -375,7 +375,7 @@ kids += [
     button('Open the value chain: pick a stage', f'{PAGES}/embed/value-chain.html'),
     image('c_leaders', 'Bar chart: the US holds 74% of EDA and core IP, Taiwan 92% of manufacturing below 10 nm with South Korea 8%, and China 38% of assembly, packaging and testing',
           caption='The leading region in three stages of the chip industry (Varas et al., 2021)'),
-    text('<strong>A Supplier Ecosystem:</strong> Suppliers all have different links to new potential companies leading up to a huge network over time. Drag the slider to grow it.'),
+    text('<strong>A supplier ecosystem:</strong> Suppliers all have different links to new potential companies leading up to a huge network over time. Drag the slider to grow it.'),
     button('Open the supplier network: grow it over time', f'{PAGES}/embed/network.html'),
 ]
 
@@ -420,7 +420,7 @@ kids += [
 kids += [
     h2("Borders don't stop the goods, they steer them"),
     image('selden', caption='The Selden Map of China, c. 1620, with sea routes linking Chinese ports to Southeast Asia'),
-    bullets(['Designer -&gt; United States', 'Builders -&gt; Taiwan', 'Materials &amp; Assembly -&gt; China'], 'numbered-list'),
+    bullets(['Designer -&gt; United States', 'Builders -&gt; Taiwan', 'Materials &amp; assembly -&gt; China'], 'numbered-list'),
     add({'type': 'swipe', 'data': {'contents': {'0': wmnode('borders', 'Seen as countries'), '1': wmnode('routes', 'Seen as routes')},
                                    'viewPlacement': 'extent',
                                    'caption': 'Drag the handle. Left: the three places seen as countries. Right: the same places seen as routes.'},
@@ -455,8 +455,8 @@ kids += [
 kids += [
     h2('Behind the trade numbers are real people and old narrative'),
     image('canton', caption='The European trading houses at Canton, c. 1806, where Western merchants bought Chinese tea, silk and porcelain'),
-    bullets(['Tchen (2014) trace how the word &quot;Asian&quot; has never had one fixed meaning, tied to both wanting Asian goods and fearing Asian people (the &quot;yellow peril&quot; framing)',
-             "some of today's &quot;chip war&quot; coverage follows that same pattern",
+    bullets(['Tchen (2014) trace how the word &quot;Asian&quot; has never had one fixed meaning, tied to both wanting Asian goods and fearing Asian people (the &quot;Yellow Peril&quot; framing)',
+             "Some of today's &quot;chip war&quot; coverage follows that same pattern",
              'Chan, Pun, and Selden (2013) studied Foxconn and found young migrant workers facing long hours, which is a reminder the supply chain is people not just countries and companies']),
     text('McInerney (2024) finds the same Yellow Peril and techno-Orientalist tropes in talk of a US-China "AI arms race".'),
 ]
@@ -466,7 +466,7 @@ kids += [
     h2("So, how does China's role in chips shape the global economy?"),
     image('kaohsiung', caption='Container cranes at Kaohsiung Harbour, Taiwan', expandable=False),
     text("China's role in the global chip economy isn't a story of winning or losing. It's a story about who gets to draw the routes, and who has to follow them", 'quote'),
-    bullets(["<strong>Back to Ludden:</strong> trade network existed before fixed borders, and states manage that movement, they don't stop it",
+    bullets(["<strong>Back to Ludden:</strong> Trade network existed before fixed borders, and states manage that movement, they don't stop it",
              "<strong>Big picture:</strong> China sits inside a network it doesn't fully control, needing the U.S. for design and the tools, while the U.S. and the world need China for materials and manufacturing",
              '<strong>Pulling it together:</strong> Farrell and Newman show that dependence becomes leverage. Chan, Pun, and Selden remind us workers carry that cost. Tchen reminds us how we label it is political.']),
 ]
