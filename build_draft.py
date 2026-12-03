@@ -51,7 +51,7 @@ IMGS = {
     'selden': 'borders-selden-map-c1620.jpg',
     'chipsact': 'leverage-biden-signs-chips-act-2022.jpg',
     'gallium': 'leverage-gallium-crystals.jpg',
-    'puck': 'narrative-anti-chinese-wall-puck-1882.jpg',
+    'canton': 'narrative-canton-factories-daniell-1806.jpg',
     'kaohsiung': 'conclusion-kaohsiung-harbour-container-ship.jpg',
     'yantian': 'conclusion-yantian-port-shenzhen.jpg',
 }
@@ -454,7 +454,7 @@ kids += [
 # narrative
 kids += [
     h2('Behind the trade numbers are real people and old narrative'),
-    image('puck', caption='"The Anti-Chinese Wall", Puck, 1882. Historical anti-Chinese imagery, shown as a primary source.'),
+    image('canton', caption='The European trading houses at Canton, c. 1806, where Western merchants bought Chinese tea, silk and porcelain'),
     bullets(['Tchen (2014) trace how the word &quot;Asian&quot; has never had one fixed meaning, tied to both wanting Asian goods and fearing Asian people (the &quot;yellow peril&quot; framing)',
              "some of today's &quot;chip war&quot; coverage follows that same pattern",
              'Chan, Pun, and Selden (2013) studied Foxconn and found young migrant workers facing long hours, which is a reminder the supply chain is people not just countries and companies']),
