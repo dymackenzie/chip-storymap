@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who holds each stage of the chip value chain</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="embed.css">
+<style>
+.chain { display: grid; grid-template-columns: repeat(5, 1fr); position: relative; }
+.chain::before { content: ""; position: absolute; left: 10%; right: 10%; top: 25px; height: 2px; background: var(--line); }
+.stage { position: relative; background: none; border: 0; cursor: pointer; padding: 0 4px 4px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.stage .dot { width: 52px; height: 52px; border-radius: 50%; background: #fff; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 700; transition: background .25s, border-color .25s, transform .25s; position: relative; z-index: 1; }
+.stage:hover .dot { border-color: var(--ink); }
+.stage.on .dot { background: var(--ink); border-color: var(--ink); color: #fff; transform: scale(1.08); }
+.stage span { font-weight: 600; font-size: 15px; text-align: center; line-height: 1.2; }
+
+.detail { flex: 1; display: grid; grid-template-columns: 1.1fr 1fr; background: var(--tone); min-height: 0; }
+.txt { padding: 20px 22px; }
+.txt h3 { font-size: 26px; margin-bottom: 10px; }
+.txt p { color: var(--muted); max-width: 46ch; }
+.txt .src { margin-top: 12px; font-size: 13px; font-style: italic; }
+.holders { display: grid; grid-template-rows: repeat(3, 1fr); background: #fff; margin: 8px; }
+.holder { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 18px; border-bottom: 1px solid var(--line); transition: background .3s; }
+.holder:last-child { border-bottom: 0; }
+.holder .place { font-size: 17px; }
+.holder em { font-style: normal; font-size: 14px; text-align: right; opacity: 0; transform: translateX(-6px); transition: opacity .3s, transform .3s; }
+.holder.on { background: color-mix(in srgb, var(--c) 16%, #fff); }
+.holder.on em { opacity: 1; transform: none; }
+.holder:not(.on) .place { opacity: .45; }
+
+@media (max-width: 620px) {
+  .chain { grid-template-columns: repeat(5, minmax(58px, 1fr)); }
+  .chain::before { top: 21px; }
+  .stage .dot { width: 44px; height: 44px; }
+  .stage span { font-size: 12px; }
+  .detail { grid-template-columns: 1fr; }
+  .holder { padding: 10px 14px; }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <span class="hint">Pick a stage</span>
+
+  <div class="chain">
+    <button class="stage on" data-i="0"><span class="dot">1</span><span>Design</span></button>
+    <button class="stage" data-i="1"><span class="dot">2</span><span>Tools and machinery</span></button>
+    <button class="stage" data-i="2"><span class="dot">3</span><span>Manufacturing</span></button>
+    <button class="stage" data-i="3"><span class="dot">4</span><span>Assembly</span></button>
+    <button class="stage" data-i="4"><span class="dot">5</span><span>Distribution</span></button>
+  </div>
+
+  <div class="detail">
+    <div class="txt">
+      <h3 id="t"></h3>
+      <p id="x"></p>
+      <p class="src" id="s"></p>
+    </div>
+    <div class="holders">
+      <div class="holder" data-p="us" style="--c:var(--us)"><span class="place us">United States</span><em></em></div>
+      <div class="holder" data-p="tw" style="--c:var(--tw)"><span class="place tw">Taiwan</span><em></em></div>
+      <div class="holder" data-p="cn" style="--c:var(--cn)"><span class="place cn">China</span><em></em></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const stages = [
+  { t: 'Design', x: 'Apple (California) designs and sets prices and deadlines. The designer sits in the United States.', s: 'The route; Borders and routes', h: { us: 'Designer' } },
+  { t: 'Tools and machinery', x: 'China makes and supplies materials while the U.S. and its allies hold the design and tools.', s: 'Grimes & Du (2022)', h: { us: 'U.S. and its allies' } },
+  { t: 'Manufacturing', x: "Taiwan alone makes roughly 70% of the world's most advanced chips. China makes and supplies the materials.", s: 'Grimes & Du (2022); Ludden (2003)', h: { tw: 'Builders', cn: 'Materials' } },
+  { t: 'Assembly', x: 'Foxconn (Taiwan) takes the order. Factories in Shenzhen, China, assemble.', s: 'Chan, Pun & Selden (2013)', h: { tw: 'Foxconn takes the order', cn: 'Shenzhen factories' } },
+  { t: 'Distribution', x: 'Phones then ship back to the United States. One phone in three different places.', s: 'The route', h: { us: 'Sold back here' } }
+];
+
+function pick(i) {
+  document.querySelectorAll('.stage').forEach((b, j) => b.classList.toggle('on', i === j));
+  const st = stages[i];
+  document.getElementById('t').textContent = st.t;
+  document.getElementById('x').textContent = st.x;
+  document.getElementById('s').textContent = 'From: ' + st.s;
+  document.querySelectorAll('.holder').forEach(h => {
+    const v = st.h[h.dataset.p];
+    h.classList.toggle('on', !!v);
+    h.querySelector('em').textContent = v || '';
+  });
+}
+
+document.querySelectorAll('.stage').forEach(b => b.addEventListener('click', () => pick(+b.dataset.i)));
+pick(0);
+</script>
+</body>
+</html>

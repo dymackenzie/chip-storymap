@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From trade to leverage</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="embed.css">
+<style>
+.top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.note { font-weight: 600; min-height: 24px; }
+svg { width: 100%; flex: 1; min-height: 0; }
+.flow { stroke-dasharray: 2 12; stroke-linecap: round; animation: flow 1.2s linear infinite; transition: stroke .4s; }
+.flow.back { animation-direction: reverse; }
+.cut .flow { animation-play-state: paused; stroke: var(--cn); }
+.gate { opacity: 0; transition: opacity .4s; }
+.cut .gate { opacity: 1; }
+.cap { transition: opacity .4s; }
+.cap.on-lev { opacity: 0; }
+.cut .cap.on-lev { opacity: 1; }
+.cut .cap.on-trade { opacity: 0; }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.tags span { background: var(--tone); font-size: 13px; font-weight: 600; padding: 4px 8px; transition: background .4s, color .4s; }
+.cut .tags span { background: var(--cn); color: #fff; }
+</style>
+</head>
+<body>
+<div class="frame" id="box">
+  <div class="top">
+    <div class="toggle" id="tg">
+      <button class="on" data-m="trade">Trade</button>
+      <button data-m="lev">Leverage</button>
+    </div>
+    <span class="note" id="note"></span>
+  </div>
+
+  <svg viewBox="0 0 640 300" role="img" aria-label="Links between the United States and China, as trade or as leverage">
+    <circle cx="110" cy="150" r="70" fill="#dcf0f9"/>
+    <circle cx="530" cy="150" r="70" fill="#f4e0ef"/>
+    <text x="110" y="146" text-anchor="middle" font-weight="700" font-size="20" fill="#2d3235">United</text>
+    <text x="110" y="170" text-anchor="middle" font-weight="700" font-size="20" fill="#2d3235">States</text>
+    <text x="530" y="158" text-anchor="middle" font-weight="700" font-size="22" fill="#2d3235">China</text>
+
+    <path class="flow" d="M185 110 C 280 60, 360 60, 455 110" stroke="#2d3235" stroke-width="5" fill="none"/>
+    <path class="flow back" d="M185 190 C 280 240, 360 240, 455 190" stroke="#2d3235" stroke-width="5" fill="none"/>
+
+    <text class="cap on-trade" x="320" y="48" text-anchor="middle" font-size="19" font-weight="600" fill="#2d3235">chips and tools &rarr;</text>
+    <text class="cap on-trade" x="320" y="272" text-anchor="middle" font-size="19" font-weight="600" fill="#2d3235">&larr; materials and manufacturing</text>
+    <text class="cap on-lev" x="320" y="48" text-anchor="middle" font-size="18" font-weight="700" fill="#a8321f">U.S. limits which chips and tools it sells China</text>
+    <text class="cap on-lev" x="320" y="272" text-anchor="middle" font-size="18" font-weight="700" fill="#a8321f">China restricts materials it controls</text>
+
+    <g class="gate"><rect x="308" y="62" width="24" height="24" fill="#d9412a"/><path d="M314 68l12 12M326 68l-12 12" stroke="#fff" stroke-width="3"/></g>
+    <g class="gate"><rect x="308" y="214" width="24" height="24" fill="#d9412a"/><path d="M314 220l12 12M326 220l-12 12" stroke="#fff" stroke-width="3"/></g>
+  </svg>
+
+  <div class="tags" aria-label="Choke points"><span>GPUs</span><span>Advanced memory</span><span>Lithography equipment</span><span>Design software</span></div>
+</div>
+
+<script>
+const notes = {
+  trade: 'The connections that made the chip industry work so well.',
+  lev: 'The same connections, now being used against each other.'
+};
+
+function mode(m) {
+  document.querySelectorAll('#tg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.getElementById('box').classList.toggle('cut', m === 'lev');
+  document.getElementById('note').textContent = notes[m];
+}
+
+document.querySelectorAll('#tg button').forEach(b => b.addEventListener('click', () => mode(b.dataset.m)));
+mode('trade');
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A supplier ecosystem</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="embed.css">
+<style>
+.frame { flex-direction: row; gap: 12px; }
+.copy { width: 34%; min-width: 220px; background: var(--teal-pale); padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.copy h3 { font-size: 24px; }
+.range { margin-top: auto; }
+input[type=range] { width: 100%; accent-color: var(--teal-ink); height: 44px; }
+.scale { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); }
+.count { font-size: 14px; font-weight: 600; }
+.net { flex: 1; background: var(--tone); min-width: 0; }
+svg { width: 100%; height: 100%; display: block; }
+line { stroke: #9aa3a7; stroke-width: 1; opacity: 0; transition: opacity .5s; }
+line.shown { opacity: .7; }
+circle { fill: var(--ink); transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .45s cubic-bezier(.3,1.6,.5,1), fill .4s; }
+circle.shown { transform: scale(1); }
+circle.fresh { fill: var(--teal-ink); }
+circle.hub { fill: var(--teal); }
+
+@media (max-width: 620px) {
+  .frame { flex-direction: column; }
+  .copy { width: auto; min-width: 0; }
+  .net { min-height: 240px; }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="copy">
+    <h3>A supplier ecosystem</h3>
+    <p>Suppliers all have different links to new potential companies, leading up to a huge network over time.</p>
+    <div class="range">
+      <span class="count" id="count"></span>
+      <input type="range" id="r" min="1" max="42" value="1" aria-label="Grow the supplier network over time">
+      <div class="scale"><span>One supplier</span><span>Over time</span></div>
+    </div>
+  </div>
+  <div class="net"><svg id="net" viewBox="0 0 700 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="A supplier network growing over time"></svg></div>
+</div>
+
+<script>
+// seeded so the network grows the same way every time
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('net');
+const range = document.getElementById('r');
+
+const nodes = [{ x: 350, y: 190 }];
+for (let i = 1; i < 42; i++) {
+  const parent = nodes[Math.floor(Math.pow(rnd(), 1.6) * nodes.length)];
+  const ang = rnd() * Math.PI * 2, d = 46 + rnd() * 40;
+  nodes.push({
+    x: Math.min(670, Math.max(30, parent.x + Math.cos(ang) * d * 1.5)),
+    y: Math.min(355, Math.max(25, parent.y + Math.sin(ang) * d)),
+    p: nodes.indexOf(parent)
+  });
+}
+
+function addLine(a, b, i) {
+  const l = document.createElementNS(NS, 'line');
+  l.setAttribute('x1', a.x); l.setAttribute('y1', a.y);
+  l.setAttribute('x2', b.x); l.setAttribute('y2', b.y);
+  l.dataset.i = i;
+  svg.appendChild(l);
+}
+
+nodes.forEach((n, i) => {
+  if (!i) return;
+  addLine(nodes[n.p], n, i);
+
+  // a few cross links so it reads as a web, not a tree
+  if (i > 8 && rnd() > .62) addLine(nodes[Math.floor(rnd() * i)], n, i);
+});
+
+const dots = nodes.map((n, i) => {
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); c.setAttribute('r', i ? 6 : 11);
+  if (!i) c.classList.add('hub');
+  svg.appendChild(c);
+  return c;
+});
+
+function grow(k) {
+  dots.forEach((c, i) => {
+    c.classList.toggle('shown', i < k);
+    c.classList.toggle('fresh', i > 0 && i >= k - 3 && i < k);
+  });
+  svg.querySelectorAll('line').forEach(l => l.classList.toggle('shown', +l.dataset.i < k));
+  document.getElementById('count').textContent = k === 1 ? '1 supplier' : k + ' suppliers';
+}
+
+range.addEventListener('input', () => grow(+range.value));
+grow(1);
+
+// grow once on its own when it scrolls into view
+const io = new IntersectionObserver(es => {
+  if (!es[0].isIntersecting) return;
+  io.disconnect();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { range.value = 24; return grow(24); }
+  let k = 1;
+  const t = setInterval(() => { k++; range.value = k; grow(k); if (k >= 24) clearInterval(t); }, 90);
+}, { threshold: .5 });
+io.observe(svg);
+</script>
+</body>
+</html>

@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chips and the global economy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root {
+  --ink: #2d3235;
+  --muted: #5b6165;
+  --ground: #ffffff;
+  --tone: #f4f4f2;
+  --line: #e4e4e1;
+  --teal: #00cbbf;
+  --teal-ink: #08756f;
+  --teal-pale: #d4f4f1;
+  --butter: #ffe8ae;
+  --pink: #f4e0ef;
+  --pink-rail: #c86fb5;
+  --peach: #ffe2b8;
+  --peach-rail: #ef8a1c;
+  --sky: #dcf0f9;
+  --sky-rail: #1aa3d8;
+  --navy: #185f71;
+
+  /* one colour per place, used on every map and diagram */
+  --us: #1aa3d8;
+  --tw: #ef8a1c;
+  --cn: #d9412a;
+
+  --pad: clamp(20px, 3vw, 40px);
+  --max: 1360px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "Barlow", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--ground);
+  -webkit-font-smoothing: antialiased;
+}
+img { display: block; max-width: 100%; }
+button { font: inherit; color: inherit; }
+h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--teal-ink); outline-offset: 3px; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
+
+.label {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  padding-bottom: 4px;
+  border-bottom: 2px solid var(--teal);
+  margin-bottom: 18px;
+}
+.label.light { color: #fff; border-color: #fff; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--teal); color: #0d2b2a;
+  border: 0; padding: 10px 16px; min-height: 44px;
+  font-weight: 600; font-size: 16px; text-decoration: none; cursor: pointer;
+  transition: background .2s;
+}
+.btn:hover { background: #2ee0d5; }
+.btn.ghost { background: transparent; border: 1.5px solid currentColor; }
+.btn.ghost:hover { background: rgba(0,0,0,.05); }
+
+.mark { padding: 0 .12em; background-repeat: no-repeat; background-size: 0% 100%; transition: background-size .9s cubic-bezier(.3,.7,.2,1); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.mark.teal { background-image: linear-gradient(var(--teal-pale), var(--teal-pale)); }
+.mark.butter { background-image: linear-gradient(var(--butter), var(--butter)); }
+.mark.pink { background-image: linear-gradient(var(--pink), var(--pink)); }
+.in .mark, .mark.in { background-size: 100% 100%; }
+.in .mark:nth-child(2) { transition-delay: .25s; }
+.in .mark:nth-child(3) { transition-delay: .5s; }
+
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s, transform .7s; }
+.reveal.in { opacity: 1; transform: none; }
+
+.place { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.place::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.place.us { --c: var(--us); } .place.tw { --c: var(--tw); } .place.cn { --c: var(--cn); }
+
+/* nav */
+.nav {
+  position: fixed; inset: 0 0 auto 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px var(--pad); color: #fff;
+  transition: background .3s, color .3s, box-shadow .3s;
+}
+.nav.solid { background: #fff; color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+.nav .brand { font-family: "Barlow Semi Condensed"; font-weight: 700; font-size: 18px; letter-spacing: .02em; text-decoration: none; text-transform: uppercase; line-height: 1; }
+.nav .brand small { display: block; font-family: "Barlow"; font-weight: 500; font-size: 11px; letter-spacing: .08em; opacity: .75; margin-top: 3px; }
+.nav ul { display: flex; gap: 22px; list-style: none; margin: 0; padding: 0; font-size: 14px; font-weight: 600; }
+.nav ul a { text-decoration: none; padding: 6px 0; border-bottom: 2px solid transparent; }
+.nav ul a.on { border-color: var(--teal); }
+.nav .btn { min-height: 36px; padding: 6px 12px; font-size: 14px; background: #fff; color: var(--ink); }
+.nav.solid .btn { background: var(--ink); color: #fff; }
+
+/* side ticks */
+.ticks { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); z-index: 900; display: flex; flex-direction: column; gap: 8px; }
+.ticks a { width: 3px; height: 26px; background: rgba(120,120,120,.35); display: block; transition: background .3s, height .3s; }
+.ticks a.on { background: var(--teal); height: 40px; }
+.ticks a span { position: absolute; right: 14px; white-space: nowrap; font-size: 12px; font-weight: 600; background: var(--ink); color: #fff; padding: 3px 7px; opacity: 0; pointer-events: none; transform: translateY(4px); transition: opacity .2s; }
+.ticks a:hover span { opacity: 1; }
+
+/* hero */
+.hero { position: relative; height: 100vh; min-height: 560px; color: #fff; overflow: hidden; }
+.hero img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform 2.4s ease-out; }
+.hero.in img { transform: scale(1); }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,22,28,.55) 0%, rgba(10,22,28,0) 22%), linear-gradient(90deg, rgba(10,22,28,.78) 0%, rgba(10,22,28,.45) 45%, rgba(10,22,28,.05) 80%); }
+.hero .wrap { position: absolute; inset: auto 0 0 0; z-index: 2; padding-bottom: clamp(32px, 6vh, 64px); max-width: none; }
+.hero h1 { font-family: "Barlow Semi Condensed"; text-transform: uppercase; font-size: clamp(36px, 5vw, 72px); max-width: 19ch; line-height: 1; letter-spacing: 0; }
+.hero .by { margin-top: 18px; font-size: 15px; font-weight: 500; opacity: .9; }
+.hero .row { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+
+/* argument */
+.argument { padding: clamp(80px, 14vh, 150px) 0 clamp(60px, 10vh, 110px); text-align: center; }
+.argument .statement { font-size: clamp(26px, 3vw, 42px); font-weight: 600; line-height: 1.22; max-width: 26ch; margin: 0 auto; }
+.concept { margin-top: 28px; display: inline-flex; gap: 10px; align-items: center; font-size: 15px; color: var(--muted); }
+.concept b { color: var(--ink); }
+.roadmap { margin-top: clamp(56px, 9vh, 96px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; text-align: left; }
+.roadmap a { background: var(--tone); padding: 20px 22px 22px; text-decoration: none; display: flex; flex-direction: column; gap: 4px; min-height: 170px; transition: background .25s; position: relative; }
+.roadmap a:hover { background: var(--teal-pale); }
+.roadmap .n { font-size: 13px; font-weight: 700; }
+.roadmap h3 { font-size: 28px; margin-top: 2px; }
+.roadmap .who { margin-top: auto; font-size: 15px; color: var(--muted); }
+.roadmap .arrow { position: absolute; right: 20px; top: 18px; font-size: 22px; line-height: 1; transition: transform .25s; }
+.roadmap a:hover .arrow { transform: translateY(3px); }
+
+/* section shell */
+.sec { padding: clamp(70px, 11vh, 120px) 0; }
+.sec.tone { background: var(--tone); }
+.sec-head { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; margin-bottom: 36px; }
+.sec-head h2 { font-size: clamp(30px, 3.4vw, 48px); }
+.sec-head p { color: var(--muted); max-width: 52ch; justify-self: end; }
+
+/* route */
+.route { display: grid; grid-template-columns: minmax(280px, 380px) 1fr; gap: 12px; }
+.steps { display: flex; flex-direction: column; gap: 8px; }
+.step { text-align: left; border: 0; background: #fff; padding: 16px 18px; cursor: pointer; display: grid; grid-template-columns: 30px 1fr; gap: 2px 10px; transition: background .25s, opacity .25s; opacity: .62; }
+.step:hover { opacity: 1; }
+.step.on { opacity: 1; background: var(--teal-pale); }
+.step .n { font-size: 13px; font-weight: 700; padding-top: 3px; }
+.step h3 { font-size: 20px; }
+.step .where { grid-column: 2; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.step p { grid-column: 2; font-size: 15px; color: var(--muted); max-height: 0; overflow: hidden; transition: max-height .4s; }
+.step.on p { max-height: 120px; margin-top: 6px; color: var(--ink); }
+.route-ctl { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.route-ctl .count { margin-left: auto; font-size: 14px; font-weight: 600; color: var(--muted); }
+.map { min-height: 540px; background: #e9eef0; position: relative; }
+.map-note { position: absolute; left: 14px; bottom: 14px; z-index: 500; background: #fff; padding: 10px 14px; font-weight: 600; font-size: 15px; max-width: 320px; box-shadow: 0 1px 0 var(--line); transition: opacity .4s; }
+.leaflet-container { font-family: inherit; background: #e9eef0; }
+.pin { width: 18px; height: 18px; border-radius: 50%; background: var(--c); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.18); transition: transform .3s, opacity .3s; }
+.pin.dim { opacity: .35; transform: scale(.75); }
+.pin.on { transform: scale(1.25); }
+.pin-label { font-weight: 700; font-size: 13px; background: #fff; padding: 2px 6px; white-space: nowrap; box-shadow: 0 1px 0 rgba(0,0,0,.12); }
+.leg { transition: stroke-dashoffset 1.4s cubic-bezier(.5,0,.2,1); }
+
+/* sticky stack (workers) */
+.stack { position: relative; }
+.panel { position: sticky; top: 0; height: 100vh; min-height: 560px; overflow: hidden; color: #fff; }
+.panel > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.panel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(12,20,24,.82) 0%, rgba(12,20,24,.45) 45%, rgba(12,20,24,.05) 75%); }
+.panel .wrap { position: absolute; inset: auto 0 0 0; z-index: 2; padding-bottom: clamp(36px, 8vh, 80px); max-width: none; }
+.panel h3 { font-size: clamp(30px, 3.4vw, 50px); max-width: 18ch; }
+.panel .sub { font-size: clamp(18px, 1.5vw, 22px); font-weight: 600; margin-top: 18px; max-width: 34ch; }
+.panel .foot { margin-top: 22px; font-size: 13px; opacity: .85; }
+.panel .pticks { position: absolute; right: 44px; bottom: 40px; z-index: 2; display: flex; flex-direction: column; gap: 6px; }
+.panel .pticks i { width: 2px; height: 34px; background: rgba(255,255,255,.35); }
+.panel .pticks i.on { background: #fff; }
+.panel.butter { background: var(--butter); color: var(--ink); }
+.panel.butter::after { display: none; }
+.panel.butter .wrap { position: relative; height: 100%; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 40px; padding-top: 80px; }
+.panel.butter .pticks i { background: rgba(0,0,0,.18); } .panel.butter .pticks i.on { background: var(--ink); }
+.panel.butter img { position: static; width: 100%; height: 62vh; object-fit: cover; }
+.year-tag { display: inline-block; background: #fff; color: var(--ink); font-weight: 700; padding: 2px 8px; margin-right: 6px; }
+
+/* value chain */
+.chain { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; position: relative; margin-top: 6px; }
+.chain::before { content: ""; position: absolute; left: 10%; right: 10%; top: 27px; height: 2px; background: var(--line); }
+.stage { position: relative; background: none; border: 0; cursor: pointer; padding: 0 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.stage .dot { width: 56px; height: 56px; border-radius: 50%; background: #fff; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 700; font-size: 15px; transition: background .25s, border-color .25s, transform .25s; position: relative; z-index: 1; }
+.stage:hover .dot { border-color: var(--ink); }
+.stage.on .dot { background: var(--ink); border-color: var(--ink); color: #fff; transform: scale(1.08); }
+.stage span { font-weight: 600; font-size: 16px; text-align: center; }
+.chain-detail { margin-top: 26px; background: #fff; display: grid; grid-template-columns: 1.1fr 1fr; min-height: 220px; }
+.chain-detail .txt { padding: 28px 30px; }
+.chain-detail h3 { font-size: 30px; margin-bottom: 12px; }
+.chain-detail p { color: var(--muted); max-width: 46ch; }
+.chain-detail .src { margin-top: 14px; font-size: 13px; color: var(--muted); font-style: italic; }
+.holders { display: grid; grid-template-rows: repeat(3, 1fr); border-left: 1px solid var(--line); }
+.holder { display: flex; align-items: center; justify-content: space-between; padding: 0 26px; border-bottom: 1px solid var(--line); transition: background .3s, color .3s; }
+.holder:last-child { border-bottom: 0; }
+.holder .place { font-size: 18px; }
+.holder em { font-style: normal; font-size: 14px; color: var(--muted); opacity: 0; transform: translateX(-6px); transition: opacity .3s, transform .3s; }
+.holder.on { background: color-mix(in srgb, var(--c) 16%, #fff); }
+.holder.on em { opacity: 1; transform: none; color: var(--ink); }
+.holder:not(.on) .place { opacity: .45; }
+
+/* claims accordion */
+.claims { display: flex; gap: 12px; min-height: 440px; }
+.claim { flex: 1; background: var(--tone); border: 0; padding: 20px 22px 24px; text-align: left; cursor: pointer; display: grid; grid-template-rows: auto 1fr auto; position: relative; transition: flex .55s cubic-bezier(.4,.1,.2,1), background .3s; overflow: hidden; }
+.claim.on { flex: 2.6; cursor: default; background: var(--tone); }
+.claim .n { font-size: 13px; font-weight: 700; }
+.claim h3 { font-size: clamp(24px, 2.2vw, 34px); margin-top: 4px; max-width: 12ch; }
+.claim .plus { position: absolute; right: 20px; top: 20px; font-size: 26px; font-weight: 400; line-height: 1; transition: transform .4s; }
+.claim.on .plus { transform: rotate(45deg); opacity: 0; }
+.claim p { align-self: end; max-width: 34ch; }
+.claim .pic { position: absolute; top: 20px; right: 20px; bottom: 20px; width: 50%; opacity: 0; transition: opacity .4s .15s; }
+.claim .pic img { width: 100%; height: 100%; object-fit: cover; }
+.claim.on .pic { opacity: 1; }
+.claim.on p { max-width: calc(50% - 40px); }
+
+/* supplier network */
+.net-wrap { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; margin-top: 12px; }
+.net-copy { background: var(--teal-pale); padding: 28px 30px; display: flex; flex-direction: column; gap: 14px; }
+.net-copy h3 { font-size: 28px; }
+.net-copy .range { margin-top: auto; }
+.net-copy input[type=range] { width: 100%; accent-color: var(--teal-ink); height: 44px; }
+.net-copy .scale { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--muted); }
+.net { background: #fff; min-height: 340px; }
+.net svg { width: 100%; height: 100%; display: block; }
+.net line { stroke: #9aa3a7; stroke-width: 1; opacity: 0; transition: opacity .5s; }
+.net circle { fill: var(--ink); transform-box: fill-box; transform-origin: center; transform: scale(0); transition: transform .45s cubic-bezier(.3,1.6,.5,1), fill .4s; }
+.net .shown line, .net line.shown { opacity: .7; }
+.net circle.shown { transform: scale(1); }
+.net circle.fresh { fill: var(--teal-ink); }
+.net circle.hub { fill: var(--teal); }
+
+/* autonomy */
+.auto { display: flex; gap: 12px; height: 520px; }
+.auto figure { margin: 0; flex: 1; position: relative; overflow: hidden; transition: flex .55s cubic-bezier(.4,.1,.2,1); cursor: zoom-in; }
+.auto figure:hover { flex: 1.5; }
+.auto figure img { width: 100%; height: 100%; object-fit: cover; }
+.auto figcaption { position: absolute; left: 0; bottom: 0; background: #fff; font-size: 13px; font-weight: 600; padding: 6px 10px; }
+.auto .txt { flex: .9; background: var(--sky); padding: 28px 28px; display: flex; flex-direction: column; gap: 18px; }
+.auto .txt h3 { font-size: 30px; }
+.auto .txt p strong { display: block; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 2px; }
+
+/* tension tree */
+.tree { display: grid; grid-template-columns: 1fr 1fr; gap: 0 90px; position: relative; }
+.tree::before { content: ""; position: absolute; left: 50%; top: 60px; bottom: 60px; width: 2px; background: var(--ink); }
+.node { padding: 24px 26px; position: relative; max-width: 480px; }
+.node::after { content: ""; position: absolute; top: 50%; height: 2px; width: 45px; background: var(--ink); }
+.node.l { justify-self: end; border-right: 4px solid var(--rail); }
+.node.l::after { right: -49px; }
+.node.r { grid-column: 2; border-left: 4px solid var(--rail); }
+.node.r::after { left: -49px; }
+.node .n { font-size: 15px; font-weight: 700; }
+.node h3 { font-size: 30px; margin: 6px 0 10px; }
+.node.pink { background: var(--pink); --rail: var(--pink-rail); }
+.node.peach { background: var(--peach); --rail: var(--peach-rail); }
+.node.sky { background: var(--sky); --rail: var(--sky-rail); }
+.node + .node { margin-top: 30px; }
+.choke { margin-top: 56px; display: grid; grid-template-columns: 1fr 2fr; gap: 40px; align-items: center; }
+.choke h3 { font-size: 28px; }
+.choke p { color: var(--muted); margin-top: 10px; }
+.choke-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.choke-tiles div { background: var(--tone); padding: 18px; display: flex; flex-direction: column; gap: 12px; font-weight: 600; transition: background .25s; }
+.choke-tiles div:hover { background: var(--teal-pale); }
+.choke-tiles svg { width: 46px; height: 46px; }
+
+/* borders / routes */
+.borders { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; }
+.borders .col { display: flex; flex-direction: column; gap: 12px; }
+.toggle { display: inline-flex; background: #fff; padding: 4px; gap: 4px; align-self: start; }
+.toggle button { border: 0; background: none; padding: 8px 16px; min-height: 40px; font-weight: 600; cursor: pointer; transition: background .25s, color .25s; }
+.toggle button.on { background: var(--ink); color: #fff; }
+.pts { display: grid; gap: 8px; }
+.pts .pt { background: #fff; padding: 16px 18px; display: grid; grid-template-columns: 110px 1fr; gap: 14px; }
+.pts .pt b { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; padding-top: 2px; }
+.pts .pt.stat { background: var(--butter); align-items: center; }
+.pts .pt.stat .big { font-family: "Barlow Semi Condensed"; font-size: 52px; font-weight: 700; line-height: 1; }
+.borders .map { min-height: 620px; }
+.view-note { position: absolute; z-index: 500; left: 14px; top: 14px; background: #fff; padding: 10px 14px; max-width: 300px; font-size: 15px; font-weight: 600; }
+.view-note small { display: block; font-weight: 500; color: var(--muted); margin-top: 2px; }
+.trio { display: flex; gap: 14px; flex-wrap: wrap; font-size: 15px; }
+
+/* leverage */
+.lev { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; }
+.lev-diagram { background: #fff; padding: 22px; display: flex; flex-direction: column; gap: 14px; min-height: 460px; }
+.lev-diagram svg { width: 100%; flex: 1; }
+.lev-diagram .flow { stroke-dasharray: 2 12; stroke-linecap: round; animation: flow 1.2s linear infinite; transition: stroke .4s; }
+.lev-diagram .flow.back { animation-direction: reverse; }
+.lev-diagram.cut .flow { animation-play-state: paused; stroke: var(--cn); }
+.lev-diagram .gate { opacity: 0; transition: opacity .4s; }
+.lev-diagram.cut .gate { opacity: 1; }
+.lev-diagram .cap { transition: opacity .4s; }
+.lev-diagram .cap.lev-on { opacity: 0; }
+.lev-diagram.cut .cap.lev-on { opacity: 1; }
+.lev-diagram.cut .cap.lev-off { opacity: 0; }
+@keyframes flow { to { stroke-dashoffset: -28; } }
+.lev-list { display: flex; flex-direction: column; gap: 8px; }
+.lev-list .q { background: var(--pink); padding: 22px 24px; font-size: 21px; font-weight: 600; line-height: 1.3; }
+.lev-list li { background: #fff; padding: 16px 18px; list-style: none; }
+.lev-list ul { margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lev-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.lev-tags span { background: var(--tone); font-size: 13px; font-weight: 600; padding: 4px 8px; transition: background .4s, color .4s; }
+.lev-diagram.cut .lev-tags span { background: var(--cn); color: #fff; }
+
+/* narrative (full bleed) */
+.bleed { position: relative; min-height: 100vh; color: #fff; display: flex; align-items: flex-end; overflow: hidden; }
+.bleed > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bleed::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10,14,18,.9) 0%, rgba(10,14,18,.6) 50%, rgba(10,14,18,.15) 100%); }
+.bleed .wrap { position: relative; z-index: 2; padding-bottom: clamp(40px, 9vh, 90px); padding-top: 120px; max-width: none; width: 100%; }
+.bleed h2 { font-size: clamp(30px, 3.4vw, 50px); max-width: 20ch; }
+.bleed ul { margin: 26px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 340px)); gap: 12px; }
+.bleed li { border-top: 2px solid rgba(255,255,255,.6); padding-top: 12px; font-size: 16px; }
+.two-sides { display: inline-flex; margin-top: 22px; gap: 6px; flex-wrap: wrap; }
+.two-sides button { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.4); color: #fff; padding: 8px 14px; min-height: 40px; cursor: pointer; font-weight: 600; transition: background .25s, color .25s; }
+.two-sides button.on { background: #fff; color: var(--ink); }
+.side-text { margin-top: 12px; font-size: 18px; max-width: 46ch; min-height: 54px; }
+
+/* conclusion */
+.concl { text-align: center; padding: clamp(90px, 14vh, 150px) 0 clamp(70px, 10vh, 110px); }
+.concl h2 { font-size: clamp(22px, 2vw, 28px); color: var(--muted); font-weight: 600; max-width: 30ch; margin: 0 auto 24px; }
+.concl .statement { font-size: clamp(28px, 3.2vw, 46px); font-weight: 600; line-height: 1.2; max-width: 24ch; margin: 0 auto; }
+.faq { max-width: 760px; margin: 60px auto 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.faq details { background: var(--c); }
+.faq details:nth-child(1) { --c: var(--sky); margin-right: 60px; }
+.faq details:nth-child(2) { --c: var(--teal-pale); margin-left: 60px; }
+.faq details:nth-child(3) { --c: var(--pink); margin-right: 30px; }
+.faq summary { list-style: none; cursor: pointer; padding: 12px 16px; font-weight: 600; font-size: 18px; display: flex; justify-content: space-between; gap: 20px; min-height: 44px; align-items: center; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font-size: 22px; font-weight: 400; transition: transform .3s; }
+.faq details[open] summary::after { transform: rotate(45deg); }
+.faq details p { padding: 0 16px 16px; max-width: 62ch; }
+
+/* footer */
+.angles { position: relative; height: 140px; background: #fff; overflow: hidden; }
+.angles i { position: absolute; inset: 0; }
+.angles i:nth-child(1) { background: var(--teal-pale); clip-path: polygon(0 0, 47% 45%, 100% 30%, 100% 100%, 0 100%); }
+.angles i:nth-child(2) { background: var(--teal); clip-path: polygon(47% 45%, 100% 0, 100% 60%); }
+.angles i:nth-child(3) { background: #00a39a; clip-path: polygon(47% 45%, 100% 60%, 100% 95%); }
+footer { background: var(--teal-pale); padding: 30px 0 46px; }
+footer .wrap { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 40px; align-items: start; }
+footer h4 { margin: 0 0 12px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; display: inline-block; border-bottom: 2px solid var(--teal); padding-bottom: 3px; }
+footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-weight: 600; }
+footer ul a { text-decoration: none; }
+footer ul a:hover { text-decoration: underline; }
+.srcbox { background: #fff; padding: 22px; display: grid; grid-template-columns: auto 1fr; gap: 20px; }
+.srcbox .tags { display: flex; flex-direction: column; gap: 6px; }
+.srcbox .tags span { background: var(--teal-pale); font-weight: 600; padding: 2px 8px; font-size: 15px; white-space: nowrap; }
+.srcbox .tags span:nth-child(even) { margin-left: 8px; }
+.srcbox h3 { font-size: 22px; margin-bottom: 8px; }
+.srcbox p { font-size: 15px; color: var(--muted); }
+.fine { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+
+/* lightbox */
+.lb { position: fixed; inset: 0; z-index: 2000; background: rgba(12,16,20,.9); display: none; place-items: center; padding: 40px; cursor: zoom-out; }
+.lb.on { display: grid; }
+.lb img { max-height: 86vh; max-width: 92vw; }
+
+/* mobile */
+@media (max-width: 900px) {
+  body { font-size: 16px; }
+  .nav ul, .ticks { display: none; }
+  .roadmap, .sec-head, .route, .chain-detail, .net-wrap, .borders, .lev, .choke, footer .wrap { grid-template-columns: 1fr; }
+  .sec-head p { justify-self: start; }
+  .roadmap a { min-height: 120px; }
+  .map, .borders .map { min-height: 420px; }
+  .step p { max-height: none; }
+  .step:not(.on) p { display: none; }
+  .chain { grid-template-columns: 1fr; gap: 6px; }
+  .chain::before { left: 22px; right: auto; top: 12px; bottom: 12px; width: 2px; height: auto; }
+  .stage { flex-direction: row; padding: 0; gap: 14px; }
+  .stage .dot { width: 44px; height: 44px; }
+  .bleed::after { background: rgba(10,14,18,.8); }
+  .holders { border-left: 0; border-top: 1px solid var(--line); }
+  .holder { padding: 14px 20px; }
+  .lev-diagram { min-height: 0; }
+  .claims { flex-direction: column; min-height: 0; }
+  .claim { min-height: 110px; }
+  .claim.on .pic { position: static; width: 100%; height: 200px; margin: 14px 0; }
+  .claim.on p { max-width: none; }
+  .claim:not(.on) p, .claim:not(.on) .pic { display: none; }
+  .auto { flex-direction: column; height: auto; }
+  .auto figure { height: 260px; flex: none; }
+  .auto figure:hover { flex: none; }
+  .tree { grid-template-columns: 1fr; }
+  .tree::before { left: 12px; }
+  .node.l, .node.r { grid-column: 1; justify-self: stretch; margin-left: 34px; border-right: 0; border-left: 4px solid var(--rail); }
+  .node.l::after, .node.r::after { left: -26px; right: auto; width: 22px; }
+  .choke-tiles { grid-template-columns: repeat(2, 1fr); }
+  .pts .pt { grid-template-columns: 1fr; gap: 4px; }
+  .panel.butter .wrap { grid-template-columns: 1fr; padding-top: 70px; gap: 20px; align-content: center; }
+  .panel.butter img { height: 32vh; }
+  .panel .pticks { right: 16px; }
+  .bleed ul { grid-template-columns: 1fr; }
+  .faq details:nth-child(n) { margin: 0; }
+  .srcbox { grid-template-columns: 1fr; }
+  .angles { height: 80px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <a class="brand" href="#top">Chips &amp; the global economy<small>A group briefing</small></a>
+  <ul>
+    <li><a href="#route">Route</a></li>
+    <li><a href="#workers">Workers</a></li>
+    <li><a href="#chain">Value chain</a></li>
+    <li><a href="#borders">Borders</a></li>
+    <li><a href="#leverage">Leverage</a></li>
+    <li><a href="#conclusion">Conclusion</a></li>
+  </ul>
+  <a class="btn" href="#sources">Sources</a>
+</nav>
+
+<div class="ticks" id="ticks"></div>
+
+<header class="hero" id="top" data-tick="Start">
+  <img src="img/fab.jpg" alt="Rows of machines inside a chip fabrication clean room">
+  <div class="wrap">
+    <div class="row">
+      <div>
+        <h1>How does China's chip and tech production shape the global economy?</h1>
+        <p class="by">Harris Siddiqi, Amirali Nasrinpay, Marco Tancinco</p>
+      </div>
+      <a class="btn" href="#route">Follow one phone &darr;</a>
+    </div>
+  </div>
+</header>
+
+<section class="argument wrap" id="argument" data-tick="Argument">
+  <span class="label">What we're talking about</span>
+  <p class="statement reveal">The US holds the <span class="mark teal">designs and tools</span>, China holds the <span class="mark butter">factories and workers</span>, and both now use these links as <span class="mark pink">leverage</span>.</p>
+  <p class="concept reveal">Concept: <b>transnational connection</b> (Ludden 2003)</p>
+
+  <div class="roadmap">
+    <a href="#workers" class="reveal"><span class="n">01</span><h3>The workers</h3><span class="who">Marco &middot; Chan et al. 2013</span><span class="arrow">&darr;</span></a>
+    <a href="#chain" class="reveal"><span class="n">02</span><h3>The value chain</h3><span class="who">Harris &middot; Grimes &amp; Du 2022</span><span class="arrow">&darr;</span></a>
+    <a href="#borders" class="reveal"><span class="n">03</span><h3>Borders and routes</h3><span class="who">Amir &middot; Ludden 2003</span><span class="arrow">&darr;</span></a>
+  </div>
+</section>
+
+<!-- the phone route -->
+<section class="sec tone" id="route" data-tick="The route">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">The route</span><h2>From factory to your pocket</h2></div>
+      <p>One phone in three different places. Step through the route, or press play.</p>
+    </div>
+
+    <div class="route">
+      <div>
+        <div class="steps" id="steps">
+          <button class="step on" data-step="0"><span class="n">01</span><h3>Apple designs</h3><span class="where">Cupertino, California</span><p>Apple designs the products and sets the price and deadlines. Finished phones are sold back here.</p></button>
+          <button class="step" data-step="1"><span class="n">02</span><h3>Foxconn takes the order</h3><span class="where">New Taipei, Taiwan</span><p>Foxconn takes Apple's orders and turns them into production targets for its factories in China.</p></button>
+          <button class="step" data-step="2"><span class="n">03</span><h3>Factories assemble</h3><span class="where">Shenzhen, China</span><p>Where the phones are assembled, mostly by young migrant workers from rural China.</p></button>
+          <button class="step" data-step="3"><span class="n">04</span><h3>Phones ship back</h3><span class="where">United States</span><p>Phones then ship back to the United States.</p></button>
+        </div>
+        <div class="route-ctl">
+          <button class="btn" id="play">Play the route</button>
+          <button class="btn ghost" id="next" aria-label="Next step">Next &rarr;</button>
+          <span class="count" id="count">1 of 3 places</span>
+        </div>
+      </div>
+      <div class="map" id="routeMap">
+        <div class="map-note" id="routeNote">Apple (California) designs and sets prices and deadlines.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- workers, stacked panels -->
+<section class="stack" id="workers" data-tick="The workers">
+  <div class="panel">
+    <img src="img/factory-floor.jpg" alt="Workers in clean suits at long assembly benches">
+    <div class="wrap">
+      <span class="label light">01 The workers &middot; Marco</span>
+      <h3>Young migrants from rural China, working to support their families.</h3>
+      <p class="foot">Who: Apple, Foxconn, and who pays</p>
+    </div>
+    <div class="pticks"><i class="on"></i><i></i><i></i></div>
+  </div>
+  <div class="panel">
+    <img src="img/foxconn-sign.jpg" alt="Foxconn sign outside a factory campus">
+    <div class="wrap">
+      <span class="label light">The pressure</span>
+      <h3>Low prices and tight deadlines lead to longer hours and overtime.</h3>
+      <p class="sub"><span class="year-tag">2010</span>Worker suicides.</p>
+    </div>
+    <div class="pticks"><i></i><i class="on"></i><i></i></div>
+  </div>
+  <div class="panel butter">
+    <div class="wrap">
+      <div>
+        <span class="label">Why it matters</span>
+        <h3 style="font-size:clamp(34px,4vw,60px);max-width:14ch">Apple keeps most of the value. Workers carry the cost.</h3>
+        <p class="foot" style="opacity:1;color:var(--muted)"><em>Source: Chan, Pun &amp; Selden (2013)</em></p>
+      </div>
+      <img src="img/factory-floor.jpg" alt="" style="object-position:20% 60%">
+    </div>
+    <div class="pticks"><i></i><i></i><i class="on"></i></div>
+  </div>
+</section>
+
+<!-- value chain -->
+<section class="sec tone" id="chain" data-tick="Value chain">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">02 The value chain &middot; Harris</span><h2>Why models like this work</h2></div>
+      <p>Comparative advantage: huge technology companies like computer chip companies use different locations for different functions. Pick a stage to see who holds it.</p>
+    </div>
+
+    <div class="chain" id="chainStages">
+      <button class="stage on" data-i="0"><span class="dot">1</span><span>Design</span></button>
+      <button class="stage" data-i="1"><span class="dot">2</span><span>Tools and machinery</span></button>
+      <button class="stage" data-i="2"><span class="dot">3</span><span>Manufacturing</span></button>
+      <button class="stage" data-i="3"><span class="dot">4</span><span>Assembly</span></button>
+      <button class="stage" data-i="4"><span class="dot">5</span><span>Distribution</span></button>
+    </div>
+
+    <div class="chain-detail">
+      <div class="txt">
+        <h3 id="chTitle">Design</h3>
+        <p id="chText"></p>
+        <p class="src" id="chSrc"></p>
+      </div>
+      <div class="holders">
+        <div class="holder" data-p="us" style="--c:var(--us)"><span class="place us">United States</span><em id="hUs"></em></div>
+        <div class="holder" data-p="tw" style="--c:var(--tw)"><span class="place tw">Taiwan</span><em id="hTw"></em></div>
+        <div class="holder" data-p="cn" style="--c:var(--cn)"><span class="place cn">China</span><em id="hCn"></em></div>
+      </div>
+    </div>
+
+    <div class="net-wrap">
+      <div class="net-copy">
+        <h3>A supplier ecosystem</h3>
+        <p>Suppliers all have different links to new potential companies, leading up to a huge network over time.</p>
+        <div class="range">
+          <input type="range" id="netRange" min="1" max="42" value="6" aria-label="Grow the supplier network over time">
+          <div class="scale"><span>One supplier</span><span>Over time</span></div>
+        </div>
+      </div>
+      <div class="net"><svg id="net" viewBox="0 0 700 380" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Diagram of a supplier network growing"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="claims" data-tick="Core claims">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">02 The value chain &middot; Harris</span><h2>Core claims</h2></div>
+      <p>Open each claim.</p>
+    </div>
+    <div class="claims" id="claimsBox">
+      <div class="claim on" tabindex="0" role="button" aria-expanded="true">
+        <span class="n">01</span><h3>Interdependent</h3><span class="plus">+</span>
+        <p>Regions within China rely on each other for supplies distribution.</p>
+        <div class="pic"><img src="img/wafer.png" alt="A worker inspecting a silicon wafer"></div>
+      </div>
+      <div class="claim" tabindex="0" role="button" aria-expanded="false">
+        <span class="n">02</span><h3>Uneven relationship</h3><span class="plus">+</span>
+        <p>China is critical in the production of technology, whilst the U.S. control major inputs.</p>
+        <div class="pic"><img src="img/fab.jpg" alt="Machines inside a chip fab"></div>
+      </div>
+      <div class="claim" tabindex="0" role="button" aria-expanded="false">
+        <span class="n">03</span><h3>Becoming unstable</h3><span class="plus">+</span>
+        <p>Due to rising tensions between China and the U.S. arrangements are becoming unstable.</p>
+        <div class="pic"><img src="img/us-china-chip.jpg" alt="A chip printed with US and Chinese flags"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec tone" id="autonomy" data-tick="Autonomy">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">02 The value chain &middot; Harris</span><h2>China's push for autonomous production</h2></div>
+      <p>Hover a photo to open it up, click to see it full size.</p>
+    </div>
+    <div class="auto">
+      <figure data-lb="img/wafer.png"><img src="img/wafer.png" alt="A worker inspecting a silicon wafer on a production line"><figcaption>Wafer inspection</figcaption></figure>
+      <div class="txt">
+        <p><strong>Automation</strong>Authors Grimes and Du both meticulously examine China's efforts to go more computer heavy.</p>
+        <p><strong>Still reliant</strong>Although multiple efforts have been made China is still reliant on the U.S.</p>
+      </div>
+      <figure data-lb="img/cover.jpg"><img src="img/cover.jpg" alt="Close-up of a processor on a circuit board"><figcaption>The chip</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="tension" data-tick="Road blocks">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">02 The value chain &middot; Harris</span><h2>Road blocks caused by tension</h2></div>
+      <p>Grimes &amp; Du (2022), linked to Farrell &amp; Newman (2019).</p>
+    </div>
+    <div class="tree">
+      <div class="node l pink reveal"><span class="n">01</span><h3>Steadily increasing tension</h3><p>The impacts of politics impacts the global value chain.</p></div>
+      <div class="node r peach reveal"><span class="n">02</span><h3>Uncertainty</h3><p>Unclear for the future of global chip production.</p></div>
+      <div class="node l sky reveal"><span class="n">03</span><h3>Control as leverage</h3><p>Linking to points made by Farrell and Newman: both authors explain how this control can be used as leverage.</p></div>
+    </div>
+
+    <div class="choke">
+      <div>
+        <h3>Chips supply chain choke points</h3>
+      </div>
+      <div class="choke-tiles">
+        <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="11" y="11" width="26" height="26" rx="3"/><path d="M17 4v7M24 4v7M31 4v7M17 37v7M24 37v7M31 37v7M4 17h7M4 24h7M4 31h7M37 17h7M37 24h7M37 31h7"/></svg>Graphics processor units</div>
+        <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="4" y="14" width="40" height="16" rx="2"/><path d="M10 30v6M18 30v6M26 30v6M34 30v6M11 19h5v6h-5zM21 19h5v6h-5zM31 19h5v6h-5z"/></svg>Advanced memory</div>
+        <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 4h12v10l-6 8-6-8z"/><path d="M24 22v8"/><rect x="6" y="34" width="36" height="9" rx="2"/><path d="M20 34l4-4 4 4"/></svg>Lithography equipment</div>
+        <div><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="4" y="6" width="40" height="28" rx="3"/><path d="M16 42h16M24 34v8M24 12l7 10-7 6-7-6z"/></svg>Design software</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- borders vs routes -->
+<section class="sec tone" id="borders" data-tick="Borders">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">03 Borders and routes &middot; Amir</span><h2>Borders don't stop the goods, they steer them</h2></div>
+      <p>Switch the map between borders and routes.</p>
+    </div>
+    <div class="borders">
+      <div class="col">
+        <div class="toggle" id="viewToggle">
+          <button class="on" data-v="borders">Borders</button>
+          <button data-v="routes">Routes</button>
+        </div>
+        <div class="trio"><span class="place us">Designer: United States</span><span class="place tw">Builders: Taiwan</span><span class="place cn">Materials &amp; assembly: China</span></div>
+        <div class="pts">
+          <div class="pt"><b>Concept</b><p>Trade routes, not borders, are what actually moved goods, people, and power across Asia for centuries (Ludden, 2003).</p></div>
+          <div class="pt"><b>Argument</b><p>States don't stop that movement, they try to steer and control it instead.</p></div>
+          <div class="pt stat"><span class="big">~70%</span><p>Taiwan alone makes roughly 70% of the world's most advanced chips, one key point in a network no single country owns.</p></div>
+          <div class="pt"><b>Link</b><p>Grimes and Du (2022) shows the real version: China makes and supplies materials while the U.S. and its allies hold the design and tools, the same imbalance Ludden describes between who moves the goods and who controls the route.</p></div>
+        </div>
+      </div>
+      <div class="map" id="bordersMap">
+        <div class="view-note" id="viewNote">Seen as countries<small>Designer, builders, materials and assembly in three places.</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- leverage -->
+<section class="sec" id="leverage" data-tick="Leverage">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="label">03 Borders and routes &middot; Amir</span><h2>Whoever controls the network controls the leverage</h2></div>
+      <p>Farrell and Newman (2019). Flip the switch to turn trade into leverage.</p>
+    </div>
+    <div class="lev">
+      <div class="lev-diagram" id="levBox">
+        <div class="toggle" id="levToggle" style="background:var(--tone)">
+          <button class="on" data-m="trade">Trade</button>
+          <button data-m="lev">Leverage</button>
+        </div>
+        <svg viewBox="0 0 640 300" role="img" aria-label="Diagram of links between the United States and China">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#2d3235"/></marker>
+          </defs>
+          <circle cx="110" cy="150" r="70" fill="#dcf0f9"/>
+          <circle cx="530" cy="150" r="70" fill="#f4e0ef"/>
+          <text x="110" y="146" text-anchor="middle" font-weight="700" font-size="20" fill="#2d3235">United</text>
+          <text x="110" y="170" text-anchor="middle" font-weight="700" font-size="20" fill="#2d3235">States</text>
+          <text x="530" y="158" text-anchor="middle" font-weight="700" font-size="22" fill="#2d3235">China</text>
+
+          <path class="flow" d="M185 110 C 280 60, 360 60, 455 110" stroke="#2d3235" stroke-width="5" fill="none"/>
+          <path class="flow back" d="M185 190 C 280 240, 360 240, 455 190" stroke="#2d3235" stroke-width="5" fill="none"/>
+
+          <text class="cap lev-off" x="320" y="48" text-anchor="middle" font-size="19" font-weight="600" fill="#2d3235">chips and tools &rarr;</text>
+          <text class="cap lev-off" x="320" y="272" text-anchor="middle" font-size="19" font-weight="600" fill="#2d3235">&larr; materials and manufacturing</text>
+          <text class="cap lev-on" x="320" y="48" text-anchor="middle" font-size="19" font-weight="700" fill="#a8321f">US limits which chips and tools it sells China</text>
+          <text class="cap lev-on" x="320" y="272" text-anchor="middle" font-size="19" font-weight="700" fill="#a8321f">China restricts materials it controls</text>
+
+          <g class="gate"><rect x="308" y="62" width="24" height="24" fill="#d9412a"/><path d="M314 68l12 12M326 68l-12 12" stroke="#fff" stroke-width="3"/></g>
+          <g class="gate"><rect x="308" y="214" width="24" height="24" fill="#d9412a"/><path d="M314 220l12 12M326 220l-12 12" stroke="#fff" stroke-width="3"/></g>
+        </svg>
+        <div class="lev-tags" aria-label="Choke points"><span>GPUs</span><span>Advanced memory</span><span>Lithography equipment</span><span>Design software</span></div>
+      </div>
+      <div class="lev-list">
+        <p class="q">The two countries that depend on each other the most are also the two now trying to restrict each other the most.</p>
+        <ul>
+          <li>Farrell and Newman (2019) show that controlling a network's key hubs turns that control into a weapon, not just trade.</li>
+          <li>That's why the U.S. limits which chips and tools it sells China, and why China restricts materials it controls.</li>
+          <li>The same connections that made the chip industry work so well are now being used against each other.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- narrative -->
+<section class="bleed" id="narrative" data-tick="Narrative">
+  <img src="img/us-china-chip.jpg" alt="A processor printed with the US and Chinese flags">
+  <div class="wrap">
+    <span class="label light">03 Borders and routes &middot; Amir</span>
+    <h2>Behind the trade numbers are real people and old narrative</h2>
+    <ul>
+      <li>Tchen (2014) traces how the word "Asian" has never had one fixed meaning, tied to both wanting Asian goods and fearing Asian people (the "yellow peril" framing).</li>
+      <li>Some of today's "chip war" coverage follows that same pattern.</li>
+      <li>Chan, Pun, and Selden (2013) studied Foxconn and found young migrant workers facing long hours, which is a reminder the supply chain is people, not just countries and companies.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- conclusion -->
+<section class="concl wrap" id="conclusion" data-tick="Conclusion">
+  <span class="label">Conclusion</span>
+  <h2>So, how does China's role in chips shape the global economy?</h2>
+  <p class="statement reveal">China's role in the global chip economy isn't a story of winning or losing. It's a story about <span class="mark teal">who gets to draw the routes</span>, and <span class="mark butter">who has to follow them</span>.</p>
+
+  <div class="faq">
+    <details open><summary>Back to Ludden</summary><p>Trade networks existed before fixed borders, and states manage that movement, they don't stop it.</p></details>
+    <details><summary>Big picture</summary><p>China sits inside a network it doesn't fully control, needing the U.S. for design and the tools, while the U.S. and the world need China for materials and manufacturing.</p></details>
+    <details><summary>Pulling it together</summary><p>Farrell and Newman show that dependence becomes leverage. Chan, Pun, and Selden remind us workers carry that cost. Tchen reminds us how we label it is political.</p></details>
+  </div>
+</section>
+
+<div class="angles" aria-hidden="true"><i></i><i></i><i></i></div>
+<footer id="sources">
+  <div class="wrap">
+    <div>
+      <h4>The briefing</h4>
+      <ul>
+        <li><a href="#route">The route</a></li>
+        <li><a href="#workers">The workers</a></li>
+        <li><a href="#chain">The value chain</a></li>
+        <li><a href="#borders">Borders and routes</a></li>
+        <li><a href="#leverage">Leverage</a></li>
+      </ul>
+    </div>
+    <div>
+      <h4>Team</h4>
+      <ul>
+        <li>Marco Tancinco</li>
+        <li>Harris Siddiqi</li>
+        <li>Amirali Nasrinpay</li>
+        <li><a href="https://storymaps.arcgis.com/briefings/2b9d3628a72b4106b344f10452bcfb8a">Original StoryMap briefing</a></li>
+      </ul>
+    </div>
+    <div class="srcbox">
+      <div class="tags"><span>Ludden 2003</span><span>Chan, Pun &amp; Selden 2013</span><span>Tchen 2014</span><span>Farrell &amp; Newman 2019</span><span>Grimes &amp; Du 2022</span></div>
+      <div>
+        <h3>Sources</h3>
+        <p>Transnational connection (Ludden), the workers (Chan, Pun &amp; Selden), the value chain (Grimes &amp; Du), leverage (Farrell &amp; Newman), and narrative (Tchen).</p>
+      </div>
+    </div>
+    <p class="fine">Map tiles &copy; Esri. Photos from the original briefing.</p>
+  </div>
+</footer>
+
+<div class="lb" id="lb"><img alt=""></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// nav + side ticks follow the section in view
+const nav = $('#nav');
+const tickSecs = $$('[data-tick]');
+const ticks = $('#ticks');
+tickSecs.forEach(sec => {
+  const a = document.createElement('a');
+  a.href = '#' + (sec.id || 'top');
+  a.innerHTML = `<span>${sec.dataset.tick}</span>`;
+  ticks.appendChild(a);
+});
+
+function onScroll() {
+  nav.classList.toggle('solid', scrollY > innerHeight * 0.7);
+  let cur = 0;
+  tickSecs.forEach((s, i) => { if (s.getBoundingClientRect().top < innerHeight * 0.45) cur = i; });
+  $$('a', ticks).forEach((a, i) => a.classList.toggle('on', i === cur));
+  const id = tickSecs[cur].id;
+  $$('.nav ul a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
+}
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+// fade things in once
+const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+}), { threshold: 0.25 });
+$$('.reveal, .hero').forEach(el => io.observe(el));
+
+
+// ---------- route map ----------
+// Cupertino gets +360 longitude so the lines cross the Pacific
+const P = {
+  us: { ll: [37.3346, 237.9949], name: 'Cupertino', c: '#1aa3d8' },
+  tw: { ll: [25.0465, 121.5061], name: 'New Taipei', c: '#ef8a1c' },
+  cn: { ll: [22.5522, 114.1217], name: 'Shenzhen', c: '#d9412a' }
+};
+
+function arc(a, b, bend = 0.25, n = 64) {
+  const [y1, x1] = a, [y2, x2] = b;
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const dx = x2 - x1, dy = y2 - y1;
+  const cx = mx - dy * bend, cy = my + dx * bend;
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, u = 1 - t;
+    pts.push([u * u * y1 + 2 * u * t * cy + t * t * y2, u * u * x1 + 2 * u * t * cx + t * t * x2]);
+  }
+  return pts;
+}
+
+// shenzhen sits right next to taiwan, so its label goes on the left
+function pinIcon(key, label) {
+  const left = key === 'cn';
+  const style = left
+    ? 'flex-direction:row-reverse;transform:translate(calc(-100% + 9px),-9px)'
+    : 'transform:translate(-9px,-9px)';
+  return L.divIcon({
+    className: '',
+    html: `<div style="display:flex;align-items:center;gap:6px;width:max-content;${style}"><div class="pin" data-k="${key}" style="--c:${P[key].c}"></div><span class="pin-label">${label}</span></div>`,
+    iconSize: [0, 0]
+  });
+}
+
+function drawLeg(map, pts, color, dashed) {
+  const line = L.polyline(pts, { color, weight: 4, opacity: .95, className: 'leg', interactive: false }).addTo(map);
+  const path = line.getElement();
+  if (!path || reduced) return line;
+  const len = path.getTotalLength();
+  path.style.transition = 'none';
+  path.style.strokeDasharray = len;
+  path.style.strokeDashoffset = len;
+  path.getBoundingClientRect();
+  path.style.transition = '';
+  path.style.strokeDashoffset = 0;
+
+  // after it draws, drop the dash so zooming doesn't clip it
+  path.addEventListener('transitionend', () => {
+    path.style.strokeDasharray = dashed ? '2 9' : '';
+    path.style.strokeDashoffset = '';
+  }, { once: true });
+  return line;
+}
+
+// esri light gray: keyless, and it shows country borders and labels
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+const tiles = () => L.layerGroup([
+  L.tileLayer(ESRI + 'Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles &copy; Esri', maxZoom: 16 }),
+  L.tileLayer(ESRI + 'Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16 })
+]);
+
+const routeMap = L.map('routeMap', { scrollWheelZoom: false, zoomControl: false, worldCopyJump: false }).setView([32, 175], 2);
+L.control.zoom({ position: 'topright' }).addTo(routeMap);
+tiles().addTo(routeMap);
+const routePins = {
+  us: L.marker(P.us.ll, { icon: pinIcon('us', 'Cupertino, California') }).addTo(routeMap),
+  tw: L.marker(P.tw.ll, { icon: pinIcon('tw', 'New Taipei, Taiwan') }).addTo(routeMap),
+  cn: L.marker(P.cn.ll, { icon: pinIcon('cn', 'Shenzhen, China') }).addTo(routeMap)
+};
+
+const legs = [
+  null,
+  { from: 'us', to: 'tw', bend: .18, color: '#1aa3d8' },
+  { from: 'tw', to: 'cn', bend: .5, color: '#ef8a1c' },
+  { from: 'cn', to: 'us', bend: -.2, color: '#d9412a' }
+];
+const notes = [
+  'Apple (California) designs and sets prices and deadlines.',
+  'Foxconn (Taiwan) takes the order.',
+  'Factories in Shenzhen, China, assemble.',
+  'One phone in three different places.'
+];
+const visited = [['us'], ['us', 'tw'], ['us', 'tw', 'cn'], ['us', 'tw', 'cn']];
+const focus = [['us'], ['us', 'tw'], ['tw', 'cn'], ['us', 'tw', 'cn']];
+let drawn = [];
+let step = -1;
+
+function setStep(k) {
+  if (k === step) return;
+  const goingBack = k < step;
+  step = k;
+  $$('.step').forEach((b, i) => b.classList.toggle('on', i === k));
+  $('#count').textContent = k === 3 ? 'Back where it started' : `${visited[k].length} of 3 places`;
+  $('#routeNote').textContent = notes[k];
+
+  $$('#routeMap .pin').forEach(p => {
+    p.classList.toggle('dim', !visited[k].includes(p.dataset.k));
+    p.classList.toggle('on', focus[k].length === 1 && focus[k][0] === p.dataset.k);
+  });
+
+  // clear every leg past this step
+  drawn.forEach(l => l && routeMap.removeLayer(l));
+  drawn = [];
+  const pts = focus[k].map(f => P[f].ll);
+  const done = () => {
+    for (let i = 1; i <= k; i++) {
+      const L1 = legs[i];
+      const line = arc(P[L1.from].ll, P[L1.to].ll, L1.bend);
+      if (i === k && !goingBack) drawn.push(drawLeg(routeMap, line, L1.color, i === 3));
+      else drawn.push(L.polyline(line, { color: L1.color, weight: 4, opacity: .95, dashArray: i === 3 ? '2 9' : null, interactive: false }).addTo(routeMap));
+    }
+  };
+  if (pts.length === 1) routeMap.flyTo(pts[0], 5, { duration: reduced ? 0 : 1.2 });
+  else routeMap.flyToBounds(L.latLngBounds(pts).pad(k === 3 ? .12 : .35), { duration: reduced ? 0 : 1.2, maxZoom: 6 });
+  routeMap.once('moveend', done);
+}
+
+$$('.step').forEach(b => b.addEventListener('click', () => { stopPlay(); setStep(+b.dataset.step); }));
+$('#next').addEventListener('click', () => { stopPlay(); setStep((step + 1) % 4); });
+
+let timer = null;
+function stopPlay() { clearInterval(timer); timer = null; $('#play').textContent = 'Play the route'; }
+$('#play').addEventListener('click', () => {
+  if (timer) return stopPlay();
+  $('#play').textContent = 'Pause';
+  setStep(0);
+  timer = setInterval(() => { if (step >= 3) return stopPlay(); setStep(step + 1); }, 3200);
+});
+
+// start the route once the map scrolls into view
+const routeIo = new IntersectionObserver(es => {
+  if (es[0].isIntersecting) { routeMap.invalidateSize(); setStep(0); routeIo.disconnect(); }
+}, { threshold: .4 });
+routeIo.observe($('#routeMap'));
+
+
+// ---------- value chain ----------
+const stages = [
+  { t: 'Design', x: 'Apple (California) designs and sets prices and deadlines. The designer sits in the United States.', s: 'Route slide; Borders and routes slide', h: { us: 'Designer' } },
+  { t: 'Tools and machinery', x: 'China makes and supplies materials while the U.S. and its allies hold the design and tools.', s: 'Grimes & Du (2022)', h: { us: 'U.S. and its allies' } },
+  { t: 'Manufacturing', x: 'Taiwan alone makes roughly 70% of the world\'s most advanced chips. China makes and supplies the materials.', s: 'Grimes & Du (2022); Ludden (2003) slide', h: { tw: 'Builders', cn: 'Materials' } },
+  { t: 'Assembly', x: 'Foxconn (Taiwan) takes the order. Factories in Shenzhen, China, assemble.', s: 'Chan, Pun & Selden (2013)', h: { tw: 'Foxconn takes the order', cn: 'Shenzhen factories' } },
+  { t: 'Distribution', x: 'Phones then ship back to the United States. One phone in three different places.', s: 'Route slide', h: { us: 'Sold back here' } }
+];
+function setStage(i) {
+  $$('.stage').forEach((b, j) => b.classList.toggle('on', i === j));
+  const st = stages[i];
+  $('#chTitle').textContent = st.t;
+  $('#chText').textContent = st.x;
+  $('#chSrc').textContent = 'From: ' + st.s;
+  $$('.holder').forEach(h => {
+    const v = st.h[h.dataset.p];
+    h.classList.toggle('on', !!v);
+    $('em', h).textContent = v || '';
+  });
+}
+$$('.stage').forEach(b => b.addEventListener('click', () => setStage(+b.dataset.i)));
+setStage(0);
+
+
+// ---------- supplier network ----------
+// seeded so the network grows the same way every time
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const svg = $('#net');
+const NS = 'http://www.w3.org/2000/svg';
+const nodes = [{ x: 350, y: 190 }];
+for (let i = 1; i < 42; i++) {
+  const parent = nodes[Math.floor(Math.pow(rnd(), 1.6) * nodes.length)];
+  const ang = rnd() * Math.PI * 2, d = 46 + rnd() * 40;
+  let x = Math.min(670, Math.max(30, parent.x + Math.cos(ang) * d * 1.5));
+  let y = Math.min(355, Math.max(25, parent.y + Math.sin(ang) * d));
+  nodes.push({ x, y, p: nodes.indexOf(parent) });
+}
+const lineEls = [], dotEls = [];
+nodes.forEach((n, i) => {
+  if (i) {
+    const l = document.createElementNS(NS, 'line');
+    const p = nodes[n.p];
+    Object.entries({ x1: p.x, y1: p.y, x2: n.x, y2: n.y }).forEach(([k, v]) => l.setAttribute(k, v));
+    svg.appendChild(l); lineEls[i] = l;
+
+    // a few cross links so it reads as a web, not a tree
+    if (i > 8 && rnd() > .62) {
+      const o = nodes[Math.floor(rnd() * i)];
+      const l2 = document.createElementNS(NS, 'line');
+      Object.entries({ x1: o.x, y1: o.y, x2: n.x, y2: n.y }).forEach(([k, v]) => l2.setAttribute(k, v));
+      l2.dataset.extra = i; svg.appendChild(l2);
+    }
+  }
+});
+nodes.forEach((n, i) => {
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', n.x); c.setAttribute('cy', n.y); c.setAttribute('r', i ? 6 : 11);
+  if (!i) c.classList.add('hub');
+  svg.appendChild(c); dotEls[i] = c;
+});
+function grow(k) {
+  dotEls.forEach((c, i) => { c.classList.toggle('shown', i < k); c.classList.toggle('fresh', i >= k - 3 && i > 0 && i < k); });
+  lineEls.forEach((l, i) => l && l.classList.toggle('shown', i < k));
+  $$('line[data-extra]', svg).forEach(l => l.classList.toggle('shown', +l.dataset.extra < k));
+}
+$('#netRange').addEventListener('input', e => grow(+e.target.value));
+grow(6);
+
+// play the growth once when it comes into view
+const netIo = new IntersectionObserver(es => {
+  if (!es[0].isIntersecting) return;
+  netIo.disconnect();
+  if (reduced) return;
+  let k = 1; const r = $('#netRange');
+  const t = setInterval(() => { k += 1; r.value = k; grow(k); if (k >= 24) clearInterval(t); }, 90);
+}, { threshold: .5 });
+netIo.observe(svg);
+
+
+// ---------- claims accordion ----------
+$$('.claim').forEach(c => {
+  const open = () => {
+    $$('.claim').forEach(o => { o.classList.toggle('on', o === c); o.setAttribute('aria-expanded', o === c); });
+  };
+  c.addEventListener('click', open);
+  c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+});
+
+
+// ---------- borders vs routes map ----------
+const bMap = L.map('bordersMap', { scrollWheelZoom: false, zoomControl: false, worldCopyJump: false }).setView([30, 175], 2);
+L.control.zoom({ position: 'topright' }).addTo(bMap);
+const bordersLayer = tiles();
+const routesLayer = L.tileLayer(ESRI + 'World_Terrain_Base/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Tiles &copy; Esri', maxZoom: 9
+});
+bordersLayer.addTo(bMap);
+const B = {
+  us: { ll: [37.3346, 237.9949], label: 'Designer: United States' },
+  tw: { ll: [23.7, 121.0], label: 'Builders: Taiwan' },
+  cn: { ll: [22.5522, 114.1217], label: 'Materials & assembly: China' }
+};
+Object.entries(B).forEach(([k, v]) => L.marker(v.ll, { icon: pinIcon(k, v.label) }).addTo(bMap));
+bMap.fitBounds(L.latLngBounds(Object.values(B).map(v => v.ll)).pad(.1));
+
+let routeLines = [];
+function setView(v) {
+  $$('#viewToggle button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  routeLines.forEach(l => bMap.removeLayer(l)); routeLines = [];
+  if (v === 'borders') {
+    bMap.removeLayer(routesLayer); bordersLayer.addTo(bMap);
+    $('#viewNote').innerHTML = 'Seen as countries<small>Designer, builders, materials and assembly in three places.</small>';
+  } else {
+    bMap.removeLayer(bordersLayer); routesLayer.addTo(bMap);
+    $('#viewNote').innerHTML = 'Seen as routes<small>One network no single country owns.</small>';
+    routeLines.push(drawLeg(bMap, arc(B.us.ll, B.tw.ll, .16), '#1aa3d8'));
+    setTimeout(() => routeLines.push(drawLeg(bMap, arc(B.tw.ll, B.cn.ll, .6), '#ef8a1c')), 500);
+    setTimeout(() => routeLines.push(drawLeg(bMap, arc(B.cn.ll, B.us.ll, -.2), '#d9412a', true)), 1000);
+  }
+}
+$$('#viewToggle button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+const bIo = new IntersectionObserver(es => { if (es[0].isIntersecting) { bMap.invalidateSize(); bIo.disconnect(); } });
+bIo.observe($('#bordersMap'));
+
+
+// ---------- leverage switch ----------
+$$('#levToggle button').forEach(b => b.addEventListener('click', () => {
+  $$('#levToggle button').forEach(o => o.classList.toggle('on', o === b));
+  $('#levBox').classList.toggle('cut', b.dataset.m === 'lev');
+}));
+
+
+// ---------- lightbox ----------
+const lb = $('#lb');
+$$('[data-lb]').forEach(f => f.addEventListener('click', () => { $('img', lb).src = f.dataset.lb; lb.classList.add('on'); }));
+lb.addEventListener('click', () => lb.classList.remove('on'));
+addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); });
+</script>
+</body>
+</html>
