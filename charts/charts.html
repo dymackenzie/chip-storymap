@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root { --ink:#2d3235; --muted:#5b6165; --tone:#f4f4f2; --line:#e4e4e1; --us:#1aa3d8; --tw:#ef8a1c; --cn:#d9412a; --kr:#7a8a92; --teal:#00a39a; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Barlow, sans-serif; color: var(--ink); background: #ccc; }
+.chart { width: 1600px; height: 900px; background: #fff; padding: 70px 80px 56px; display: flex; flex-direction: column; margin-bottom: 20px; }
+.kicker { font-size: 22px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-bottom: 3px solid var(--teal); align-self: flex-start; padding-bottom: 4px; }
+h2 { font-size: 54px; line-height: 1.08; margin: 22px 0 0; max-width: 1250px; font-weight: 700; }
+.src { margin-top: auto; font-size: 21px; color: var(--muted); }
+.body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 34px; }
+
+.row { display: grid; grid-template-columns: 420px 1fr; align-items: center; gap: 30px; }
+.row .lab { font-size: 30px; font-weight: 600; line-height: 1.15; }
+.row .lab small { display: block; font-size: 21px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+.track { height: 64px; background: var(--tone); display: flex; }
+.seg { height: 100%; display: flex; align-items: center; padding: 0 18px; color: #fff; font-size: 28px; font-weight: 700; white-space: nowrap; }
+
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: end; }
+.col { display: flex; flex-direction: column; gap: 14px; }
+.col .bar { background: var(--tone); height: 420px; display: flex; align-items: flex-end; }
+.col .fill { width: 100%; display: flex; align-items: flex-start; justify-content: flex-start; padding: 18px 22px; color: #fff; font-family: "Barlow Semi Condensed"; font-size: 64px; font-weight: 700; }
+.col .name { font-size: 30px; font-weight: 600; }
+.col .name small { display: block; font-size: 22px; font-weight: 500; color: var(--muted); }
+
+.tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.tile { background: var(--tone); padding: 30px 28px; display: flex; flex-direction: column; gap: 22px; min-height: 330px; }
+.tile .n { font-size: 24px; font-weight: 700; color: var(--muted); }
+.tile svg { width: 84px; height: 84px; }
+.tile b { font-size: 34px; line-height: 1.1; }
+.tile span { font-size: 22px; color: var(--muted); margin-top: auto; }
+.key { display: flex; gap: 30px; font-size: 24px; font-weight: 600; }
+.key i { display: inline-block; width: 18px; height: 18px; border-radius: 50%; margin-right: 8px; vertical-align: -2px; }
+</style></head>
+<body>
+
+<!-- A: iPhone value capture -->
+<section class="chart" id="value">
+  <span class="kicker">Who keeps the value</span>
+  <h2>Of the iPhone 4's sales price in 2010, Apple kept 58.5%. Chinese labour got 1.8%.</h2>
+  <div class="body">
+    <div class="row"><div class="lab">Apple profits</div><div class="track"><div class="seg" style="width:58.5%;background:var(--us)">58.5%</div></div></div>
+    <div class="row"><div class="lab">Chinese labour</div><div class="track"><div class="seg" style="width:1.8%;background:var(--cn)"></div><div style="display:flex;align-items:center;padding-left:16px;font-size:28px;font-weight:700;color:var(--cn)">1.8%</div></div></div>
+    <div class="row"><div class="lab">Everything else<small>parts, materials, other profits and costs</small></div><div class="track"><div class="seg" style="width:39.7%;background:var(--kr)">39.7%</div></div></div>
+  </div>
+  <p class="src">Data: Kraemer, Linden &amp; Dedrick (2011), Capturing value in global networks: Apple's iPad and iPhone, Figure 1. "Everything else" is the remainder of 100%.</p>
+</section>
+
+<!-- B: who leads each activity -->
+<section class="chart" id="leaders">
+  <span class="kicker">Different places, different functions</span>
+  <h2>Each stage of the chip industry has a different leader</h2>
+  <div class="body">
+    <div class="row"><div class="lab">Design software and core IP<small>EDA and core IP</small></div><div class="track"><div class="seg" style="width:74%;background:var(--us)">United States 74%</div></div></div>
+    <div class="row"><div class="lab">Most advanced manufacturing<small>capacity below 10 nm, 2019</small></div><div class="track"><div class="seg" style="width:92%;background:var(--tw)">Taiwan 92%</div><div class="seg" style="width:8%;background:var(--kr)">8%</div></div></div>
+    <div class="row"><div class="lab">Assembly, packaging and testing</div><div class="track"><div class="seg" style="width:38%;background:var(--cn)">China 38%</div></div></div>
+    <div class="key"><span><i style="background:var(--us)"></i>United States</span><span><i style="background:var(--tw)"></i>Taiwan</span><span><i style="background:var(--kr)"></i>South Korea</span><span><i style="background:var(--cn)"></i>China</span></div>
+  </div>
+  <p class="src">Data: Varas, Varadarajan, Goodrich &amp; Yinug (2021), Strengthening the global semiconductor supply chain in an uncertain era, BCG and SIA. Share of each activity held by the leading region.</p>
+</section>
+
+<!-- C: China's chip imports vs oil -->
+<section class="chart" id="imports">
+  <span class="kicker">Still reliant</span>
+  <h2>In 2021 China spent more importing chips than importing crude oil</h2>
+  <div class="body">
+    <div class="big">
+      <div class="col">
+        <div class="bar"><div class="fill" style="height:100%;background:var(--cn)">$432.6B</div></div>
+        <div class="name">Integrated circuits<small>up 23.6% on 2020</small></div>
+      </div>
+      <div class="col">
+        <div class="bar"><div class="fill" style="height:59.5%;background:var(--kr)">$257.3B</div></div>
+        <div class="name">Crude petroleum oil<small>&nbsp;</small></div>
+      </div>
+    </div>
+  </div>
+  <p class="src">Data: General Administration of Customs of the People's Republic of China (2022), China's major imports by quantity and value, December 2021. Full-year values, US dollars.</p>
+</section>
+
+<!-- D: choke points -->
+<section class="chart" id="choke">
+  <span class="kicker">Chips supply chain choke points</span>
+  <h2>Four choke points in the chain the U.S. dominates</h2>
+  <div class="body">
+    <div class="tiles">
+      <div class="tile"><span class="n">01</span>
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="11" y="11" width="26" height="26" rx="3"/><path d="M17 4v7M24 4v7M31 4v7M17 37v7M24 37v7M31 37v7M4 17h7M4 24h7M4 31h7M37 17h7M37 24h7M37 31h7"/></svg>
+        <b>AI chip designs</b><span>GPUs and other advanced processors</span></div>
+      <div class="tile"><span class="n">02</span>
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><rect x="4" y="6" width="40" height="28" rx="3"/><path d="M16 42h16M24 34v8M24 12l7 10-7 6-7-6z"/></svg>
+        <b>Electronic design automation software</b><span>the tools used to design chips</span></div>
+      <div class="tile"><span class="n">03</span>
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 4h12v10l-6 8-6-8z"/><path d="M24 22v8"/><rect x="6" y="34" width="36" height="9" rx="2"/><path d="M20 34l4-4 4 4"/></svg>
+        <b>Semiconductor manufacturing equipment</b><span>lithography and other fab tools</span></div>
+      <div class="tile"><span class="n">04</span>
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="24" cy="24" r="8"/><path d="M24 4v8M24 36v8M4 24h8M36 24h8M10 10l6 6M32 32l6 6M38 10l-6 6M16 32l-6 6"/></svg>
+        <b>Equipment components</b><span>the parts that go into those tools</span></div>
+    </div>
+  </div>
+  <p class="src">Source: Allen, G. C. (2022), Choking off China's access to the future of AI, Center for Strategic and International Studies.</p>
+</section>
+
+</body></html>

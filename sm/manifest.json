@@ -11,16 +11,24 @@
     "Web Application"
   ],
   "uploads": [
-    "JJ9B3n8cW_D7f0Xnc8xJt.png",
-    "bpQEFZX5NlbBNirb6Kjz2.png",
-    "HsPnZcfvyB7lx3K01m8SQ.jpg",
-    "Pxlo5tEy32oiCmfbpKIYl.jpeg",
-    "tChviyyWdezWStj80TzVM.png",
-    "jZ4PSqDbdC9jh_sorYE-_.png",
-    "FgTg8nIY2UCrVCUy0En_N.png",
-    "EXy-Y7unXCCcRwlULBWC0.png",
-    "unGpEBLihz9KrA8qe8lMR.jpg",
-    "hfRu9N33OxCM7wrt8G_Ls.jpeg"
+    "cover-tsmc-fab12a-hsinchu.jpg",
+    "apple-park-aerial-dllu.jpg",
+    "foxconn-hq-tucheng-main-gate-night.jpg",
+    "foxconn-longhua-campus-shenzhen.jpg",
+    "workers-shenzhen-electronics-factory-jurvetson.jpg",
+    "workers-shenzhen-fiber-optics-testing-jurvetson.jpg",
+    "wafer-smic-shenzhen-fab.jpg",
+    "wafer-12-inch-silicon-wafer.jpg",
+    "borders-selden-map-c1620.jpg",
+    "leverage-biden-signs-chips-act-2022.jpg",
+    "leverage-gallium-crystals.jpg",
+    "narrative-anti-chinese-wall-puck-1882.jpg",
+    "conclusion-kaohsiung-harbour-container-ship.jpg",
+    "conclusion-yantian-port-shenzhen.jpg",
+    "chart-value.png",
+    "chart-leaders.png",
+    "chart-imports.png",
+    "chart-choke.png"
   ],
   "base": "https://dymackenzie.github.io/chip-storymap/sm/"
 }
