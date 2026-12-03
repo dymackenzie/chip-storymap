@@ -176,8 +176,29 @@ def point_layer():
     }
 
 
+def split_dateline(pts):
+    # web maps clip at 180, so a pacific crossing has to be two parts that meet at the date line
+    parts, cur = [], []
+    for a, b in zip(pts, pts[1:]):
+        if not cur:
+            cur.append((a['lat'], a['long']))
+        if (a['long'] - 180) * (b['long'] - 180) < 0:
+            t = (180 - a['long']) / (b['long'] - a['long'])
+            lat = a['lat'] + t * (b['lat'] - a['lat'])
+            cur.append((lat, 180))
+            parts.append(cur)
+            cur = [(lat, 180)]
+        cur.append((b['lat'], b['long']))
+    parts.append(cur)
+    out = []
+    for part in parts:
+        shift = -360 if max(lon for _, lon in part) > 180 or all(lon >= 180 for _, lon in part) else 0
+        out.append([list(merc(lat, lon + shift)) for lat, lon in part])
+    return out
+
+
 def line_layer():
-    feats = [{'geometry': {'paths': [[list(merc(q['lat'], q['long'])) for q in pts]], 'spatialReference': SR},
+    feats = [{'geometry': {'paths': split_dateline(pts), 'spatialReference': SR},
               'attributes': {'OBJECTID': i + 1, 'name': name, 'note': '', 'kind': k}}
              for i, (k, pts, name) in enumerate(legs)]
     sym = lambda c: {'type': 'esriSLS', 'style': 'esriSLSSolid', 'color': c, 'width': 3.5}
@@ -224,7 +245,8 @@ def wmnode(name, caption):
 
 
 def button(label, url):
-    return add({'type': 'button', 'data': {'text': label, 'link': url}, 'config': {'size': 'wide'}})
+    # the builder drops button blocks in this account, plain text links survive
+    return text(f'<strong><a href="{url}" rel="noopener noreferrer" target="_blank">{label} &rarr;</a></strong>')
 
 
 # ================= story =================
