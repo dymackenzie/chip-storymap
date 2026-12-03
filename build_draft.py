@@ -1,4 +1,4 @@
-import json, random, string, shutil, time
+import json, math, os, random, string, shutil, time
 from pathlib import Path
 
 SRC_IMG = Path.home() / '.hermes/cache/scratch/chipstory/img'
@@ -88,7 +88,7 @@ def uid():
     return '%08x-%04x-%04x-%04x-%012x' % tuple(rand.getrandbits(b) for b in (32, 16, 16, 16, 48))
 
 
-STAMP = int(time.time() * 1000)
+STAMP = int(os.environ.get('STAMP') or time.time() * 1000)
 CUP = (37.3346, -122.0051)
 TPE = (25.0465, 121.5061)
 SZ = (22.5522, 114.1217)
@@ -117,33 +117,43 @@ def arc(a, b, bend, n=40):
     return pts
 
 
+def merc(pt):
+    # express maps store web mercator next to lat/long
+    lat, lon = pt['lat'], pt['long']
+    x = lon * 20037508.34 / 180
+    y = math.log(math.tan((90 + lat) * math.pi / 360)) * 6378137
+    return {'long': lon, 'lat': lat, 'ele': 0, 'proX': x, 'proY': y, 'proZ': 0, 'w': 0}
+
+
 def expressmap(basemap, points, lines, legend):
-    drawings, popups = {}, {}
+    drawings, popups, ids = {}, {}, []
     for (lat, lon), title, desc, color in points:
         i = uid()
-        drawings[i] = {'id': i, 'type': 'POINT_REGULAR', 'nodes': [{'lat': lat, 'long': lon}], 'styles': {'color': color}}
+        drawings[i] = {'id': i, 'type': 'POINT_REGULAR', 'nodes': [merc({'lat': lat, 'long': lon})], 'styles': {'color': color}}
         popups[i] = {'id': i, 'title': title, 'description': desc}
+        ids.append(i)
     for pts, title, color in lines:
         i = uid()
-        drawings[i] = {'id': i, 'type': 'ARROW_SINGLE' if len(pts) == 2 else 'POLYLINE', 'nodes': pts, 'styles': {'color': color}}
+        drawings[i] = {'id': i, 'type': 'POLYLINE', 'nodes': [merc(q) for q in pts], 'styles': {'color': color}}
         popups[i] = {'id': i, 'title': title}
+        ids.append(i)
     return {'basemap': {'type': 'name', 'value': basemap}, 'drawings': drawings,
-            'groups': [{'drawingIds': [], 'title': ''}], 'popups': popups,
-            'isShowingLegend': legend, 'legendPinned': legend,
-            'viewPlacement': 'extent', 'layerDefinitions': [], 'visConfigs': {},
+            'groups': [{'drawingIds': ids, 'title': ''}], 'popups': popups,
+            'isShowingLegend': legend, 'isShowingMapFilter': False,
+            'viewPlacement': 'extent', 'layerDefinitions': [], 'visConfigs': [],
             'extent': EXTENT, 'center': CENTER, 'scale': 73957190.95}
 
 
 places = [
-    (CUP, 'Designer: United States', 'Apple designs the products and sets the price and deadlines.', '#1aa3d8'),
-    (TPE, 'Builders: Taiwan', "Taiwan alone makes roughly 70% of the world's most advanced chips.", '#ef8a1c'),
-    (SZ, 'Materials & assembly: China', 'China makes and supplies materials, and factories in Shenzhen assemble.', '#d9412a'),
+    (CUP, 'Designer: United States', 'Apple designs the products and sets the price and deadlines.', 'themeColor1'),
+    (TPE, 'Builders: Taiwan', "Taiwan alone makes roughly 70% of the world's most advanced chips.", 'themeColor2'),
+    (SZ, 'Materials & assembly: China', 'China makes and supplies materials, and factories in Shenzhen assemble.', 'themeColor3'),
 ]
 borders_map = expressmap('humanGeographyLight', places, [], False)
 routes_map = expressmap('oceans', places, [
-    (arc(CUP, TPE, .16), 'Design and orders: Cupertino to New Taipei', '#1aa3d8'),
-    (arc(TPE, SZ, .6), 'Production targets: New Taipei to Shenzhen', '#ef8a1c'),
-    (arc(SZ, CUP, -.2), 'Finished phones: Shenzhen back to the United States', '#d9412a'),
+    (arc(CUP, TPE, .16), 'Design and orders: Cupertino to New Taipei', 'themeColor1'),
+    (arc(TPE, SZ, .6), 'Production targets: New Taipei to Shenzhen', 'themeColor2'),
+    (arc(SZ, CUP, -.2), 'Finished phones: Shenzhen back to the United States', 'themeColor3'),
 ], True)
 
 em_files = {}
